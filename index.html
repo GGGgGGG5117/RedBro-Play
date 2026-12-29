@@ -65,7 +65,7 @@ article{overflow:hidden;--u:1}
 .battle #breakMenu:not([hidden]){position:fixed;z-index:20;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media(orientation:portrait){.battle:after{content:'请横屏试玩';position:fixed;bottom:15%;left:50%;transform:translateX(-50%);background:#24211cdd;color:#fedb98;padding:10px;pointer-events:none}}
 </style>
-<header><b><i>★</i> 装备试验场</b><small>游击兄弟　/　P2.4</small><i id="count"></i><button id="ammo" aria-expanded="false"></button><div id="tray" hidden><nav id="choices"></nav><label for="caliber">子弹大小 <output id="caliberO"></output></label><input id="caliber" type="range" min="100" max="400" step="25" value="175"></div><button id="stop">Ⅱ 暂停</button><button id="reset">重置</button><button id="panel">收起设置</button><button id="previewMode">战斗预览</button><button id="full">全屏</button></header>
+<header><b><i>★</i> 装备试验场</b><small>游击兄弟　/　P2.4</small><i id="count"></i><button id="ammo" aria-expanded="false"></button><div id="tray" hidden><nav id="choices"></nav><label for="caliber">子弹大小 <output id="caliberO"></output></label><input id="caliber" type="range" min="100" max="400" step="25" value="175"></div><button id="stop">Ⅱ 暂停</button><button id="reset">重置</button><button id="panel">收起设置</button><button id="waveEntry">波次调试</button><button id="previewMode">战斗预览</button><button id="full">全屏</button></header>
 <main><article><canvas></canvas><nav id="maps"></nav><div id="live">自动攻击</div><div id="hint">拖动战场移动 · WASD / 方向键</div></article>
 <aside><nav id="switch"><button class="on" data-short="装备">装备设置</button><button data-short="动画">动画调试</button><button data-short="受伤">受伤测试</button><button data-short="属性">属性调试</button><button data-short="成员">成员调试</button></nav>
 <style>
@@ -560,7 +560,102 @@ function createParty(rules){
 }
 const party=createParty(CharacterRules)
 
-const enemyFire=[]
+const waves=(()=>{
+ const cfg={wave:1,initial:5,gap:2,batch:3,cap:24,speed:100,hp:100,damage:100,kind:'mix',pattern:'random'}
+ const kinds=['normal','helmet','rush','rifle','bomb','heavy']
+ const unlock=[1,1,3,5,7,9],weights=[48,27,9,7,5,4]
+ const lab=location.hash==='#waves'
+ let next=0,kills=0,spawned=0,stamp=0,frames=0,fps=0,finished=false
+ const active=()=>lab||campaign.active||location.hash==='#hud'
+ const mult=k=>lab?cfg[k]/100:1
+ function pick(w){
+  if(lab&&cfg.kind!=='mix')return cfg.kind
+  const pool=kinds.filter((_,i)=>unlock[i]<=w)
+  let roll=Math.random()*weights.slice(0,pool.length).reduce((a,b)=>a+b)
+  return pool.find((_,i)=>(roll-=weights[i])<0)||pool[0]
+ }
+ function count(){return foes.filter(e=>!(e.dead>0)&&!e.removed).length}
+ function batch(amount,delay){
+  const left=cfg.cap-count(),angle=Math.random()*T
+  for(let i=0;i<Math.min(amount,left);i++){
+   const kind=pick(hud.state.wave)
+   const e={x:0,y:0,type:+(kind==='helmet'||kind==='heavy'),skill:['normal','helmet'].includes(kind)?null:kind,hit:0,appearAt:t+delay}
+   e.maxHp=e.hp=Math.max(1,Math.round(foeMax(e)*mult('hp')))
+   placeFoe(e,angle,i,Math.min(amount,left),lab?cfg.pattern:'random')
+   foes.push(e);spawned++
+  }
+ }
+ function start(){
+  foes=[];shots=[];enemyFire.length=0;kills=spawned=0
+  batch(cfg.initial,.85);next=t+cfg.gap
+ }
+ function tick(dt,now){
+  if(dt&&t>=next&&t+.72<hud.state.until){batch(cfg.batch,.72);next=t+cfg.gap}
+  if(!lab)return
+  if(!dt){stamp=now;frames=0;return}
+  frames++
+  if(now-stamp>=500){
+   fps=Math.round(frames*1000/(now-stamp));stamp=now;frames=0
+   $('waveMeter').textContent=summary()
+  }
+ }
+ function summary(){return '在场 '+count()+' / '+cfg.cap+'　击杀 '+kills+'　'+fps+' FPS'}
+ function open(end=''){
+  joy=null;keys={};finished=!!end
+  $('waveSummary').textContent=(end||'波次调试')+' · 已生成 '+spawned+'　击杀 '+kills+'　红星 '+hud.state.coins+'　等级 '+hud.state.level
+  $('waveResume').hidden=finished
+  $('waveDialog').showModal()
+ }
+ function restart(){
+  $('waveDialog').close();finished=false
+  reset();hud.mode(true);hud.state.wave=cfg.wave;hud.updateStats()
+  last=stamp=performance.now();frames=0
+ }
+ function init(){
+  $('waveEntry').onclick=()=>{location.hash='waves';location.reload()}
+  if(!lab)return
+  hud.mode(true)
+  const css=document.createElement('style')
+  css.textContent=`
+  #waveMeter,#waveToggle{position:fixed;z-index:30;top:4px;background:#221e16ea;color:#ffdd9d;border:1px solid #a58552;font:bold clamp(10px,1.6vw,16px) sans-serif;padding:6px 9px;border-radius:5px}
+  #waveMeter{left:50%;transform:translateX(-50%);top:auto;bottom:max(4px,env(safe-area-inset-bottom));pointer-events:none;white-space:nowrap}#waveToggle{right:12%;min-height:36px}
+  #waveDialog{margin:auto;width:min(94vw,740px);max-height:94dvh;overflow:auto;touch-action:pan-y;padding:12px;background:#302f23;color:#ffedc4;border:2px solid #c5a165;border-radius:9px;font:14px sans-serif}
+  #waveDialog::backdrop{background:#100e09aa}
+  #waveSettings{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin:10px 0}
+  #waveSettings label{display:grid;grid-template-columns:7em 1fr;align-items:center;min-height:34px;background:#212218;padding:0 7px;border-radius:5px}
+  #waveSettings input,#waveSettings select{width:100%;min-width:0;accent-color:#edb657;touch-action:none}
+  #waveSettings select,#waveDialog button{background:#443d2b;border:1px solid #ac9059;color:#ffe0a0;border-radius:5px;padding:6px;font:bold 14px sans-serif}
+  #waveDialog button{min-height:38px;padding:6px 18px}#waveDialog #waveRestart{background:#eabe70;color:#251e15}
+  #waveDialog section{display:flex;gap:10px;align-items:center;justify-content:flex-end}#waveDialog small{margin-right:auto}
+  #waveDialog [hidden]{display:none!important}
+  @media(max-height:350px){#waveSettings{gap:3px;margin:5px 0}#waveSettings label{min-height:30px}}
+  `
+  document.head.append(css)
+  document.body.insertAdjacentHTML('beforeend',`<output id="waveMeter">波次试验</output><button id="waveToggle">波次调试</button>
+  <dialog id="waveDialog"><b id="waveSummary"></b><div id="waveSettings"></div><section><small>波次和开场数量需重开。血量、阵型和兵种影响新敌人。</small><button id="waveResume">继续</button><button id="waveRestart">重开本波</button></section></dialog>`)
+  const grid=$('waveSettings')
+  for(const [k,title,min,max,by] of [['wave','波次',1,20,1],['initial','开场',1,30,1],['gap','间隔',.5,6,.5],['batch','每批',1,20,1],['cap','上限',1,100,1],['speed','移速',25,250,5],['hp','血量',25,400,5],['damage','伤害',25,300,5]]){
+   const label=document.createElement('label')
+   label.innerHTML='<span></span><input type="range" aria-label="'+title+'" min="'+min+'" max="'+max+'" step="'+by+'" value="'+cfg[k]+'">'
+   const input=label.lastChild
+   input.oninput=()=>{cfg[k]=+input.value;label.firstChild.textContent=title+' '+cfg[k]+(k==='gap'?' 秒':max>=250?'%':'');if(k==='gap')next=t+cfg.gap}
+   input.oninput();grid.append(label)
+  }
+  for(const [key,title,values,names] of [['kind','兵种',['mix',...kinds],['随波次混合','普通尸兵','钢盔尸兵','冲锋尸兵','步枪尸兵','自爆尸兵','重装尸兵']],['pattern','阵型',['random','group','side','pair','ring'],['随机散布','集群出现','单侧进攻','两侧夹击','环形包围']]]){
+   const label=document.createElement('label')
+   label.innerHTML=title+'<select aria-label="'+title+'">'+values.map((v,i)=>'<option value="'+v+'">'+names[i]+'</option>').join('')+'</select>'
+   label.lastChild.onchange=()=>cfg[key]=label.lastChild.value;grid.append(label)
+  }
+  $('waveToggle').onclick=()=>open()
+  $('waveDialog').oncancel=e=>{if(finished)e.preventDefault()}
+  $('waveResume').onclick=()=>$('waveDialog').close()
+  $('waveRestart').onclick=restart
+  open('试验准备')
+ }
+ return {active,lab,start,tick,init,mult,open,kill(){kills++},get editing(){return lab&&$('waveDialog')?.open}}
+})()
+
+;const enemyFire=[]
 const fuse={trigger:96,radius:120,time:1}
 function foeMax(e){return e.skill==='heavy'?14:e.skill==='bomb'?8:e.type?7:5}
 function bomber(e,u,v,x,y,d,dt){
@@ -573,7 +668,7 @@ function bomber(e,u,v,x,y,d,dt){
   if(hurt.contact){
    for(const m of party.members.slice(1)){
     if(!m.dead&&Math.hypot(m.x*W-u,m.y*H-v)<=r)
-     party.hit(m,CharacterRules.taken(m.stats,hurt.damage,hud.state.helmets,Math.random()),t)
+     party.hit(m,CharacterRules.taken(m.stats,hurt.damage*waves.mult("damage"),hud.state.helmets,Math.random()),t)
    }
    if(d<=r)takeHit()
   }
@@ -966,7 +1061,7 @@ const tunnel=(()=>{
      e.contacts??={}
      if(t-(e.contacts[m.id]??-Infinity)>=hurt.interval){
       e.contacts[m.id]=t
-      party.hit(m,CharacterRules.taken(m.stats,hurt.damage,hud.state.helmets,Math.random()),t)
+      party.hit(m,CharacterRules.taken(m.stats,hurt.damage*waves.mult("damage"),hud.state.helmets,Math.random()),t)
       if(m.dead)return
      }
     }
@@ -1470,7 +1565,7 @@ function resetHurt(){
 }
 function takeHit(){
  if(!hurt.hp)return
- const hit=CharacterRules.taken(hud.state.stats,hurt.damage,hud.state.helmets,Math.random())
+ const hit=CharacterRules.taken(hud.state.stats,hurt.damage*waves.mult("damage"),hud.state.helmets,Math.random())
  if(!hit)return
  party.hit(party.leader,hit,t);if(party.leader.dead&&document.body.classList.contains("battle"))endRun()
 }
@@ -1707,7 +1802,7 @@ function impact(e,power,sx,sy,st=party.leader){
  const angle=Math.atan2(dy,dx),kick=(7+power*4)*(1+st.stats.push/100)*(e.type?.58:1)
  e.pushX=Math.cos(angle)*kick;e.pushY=Math.sin(angle)*kick
  e.hit=.15;e.hp-=power
- if(e.hp<=0){e.dead=.6;hud.drop(e)}
+ if(e.hp<=0){e.dead=.6;waves.kill();hud.drop(e)}
  const lane=feedback.filter(f=>f.unit===e&&t-f.at<.28).length
  feedback.push({unit:e,x:e.x,y:e.y,angle,power,kill:e.hp<=0,at:t,
    shift:[0,-22,22][lane%3],scale:+$('enemy').value/100})
@@ -1815,6 +1910,7 @@ $('teamReset').onclick=()=>reset()
 document.body.insertAdjacentHTML('beforeend','<div id="defeat" hidden><div><h2>战斗失败</h2><output></output><button>重新开始</button></div></div>')
 $('defeat').querySelector('button').onclick=()=>reset()
 function endRun(){
+ if(waves.lab){waves.open('战斗失败');return}
  const s=hud.state
  rescue.die();if(campaign.active)return campaign.finish(false);s.ended=true;joy=null;keys={}
  $('defeat').querySelector('output').textContent='第 '+s.wave+' 波　等级 '+s.level+'　红星 '+s.coins
@@ -1823,15 +1919,22 @@ function endRun(){
 
 
 // Sample once per warning. Keep the marker stationary while the player moves.
-function placeFoe(e){
+function placeFoe(e,base=0,index=0,total=1,pattern='random'){
  const margin=48, radius=Math.min(H*.46,W*.38), p=rescue.current
  let best=-Infinity
  for(let k=0;k<80;k++){
-  const angle=Math.random()*Math.PI*2, r=radius*(.58+.42*Math.random())
+  let angle=Math.random()*T
+  if(k<55&&pattern!=='random'){
+   const spread=pattern==='group'?.52:1.5
+   angle=pattern==='ring'?base+T*index/total+(Math.random()-.5)*.12:
+    base+(pattern==='pair'&&index%2?PI:0)+(Math.random()-.5)*spread
+  }
+  const r=radius*(pattern==='ring'&&k<55?.85:.58+.42*Math.random())
   const x=hero.x*W+Math.cos(angle)*r,y=hero.y*H+Math.sin(angle)*r
   if(x<margin||x>W-margin||y<margin||y>H-margin)continue
   let space=p?.phase==='waiting'?Math.hypot(x-p.x*W,y-p.y*H)/130:Infinity
   for(const f of foes)if(f!==e&&!(f.dead>0))space=Math.min(space,Math.hypot(x-f.x*W,y-f.y*H)/76)
+  if(k===55&&best>0.4&&pattern!=='random')return
   if(space>best){best=space;e.x=x/W;e.y=y/H}
   if(space>=1)return
  }
@@ -1851,6 +1954,8 @@ function spawnMark(x,y,friendly,remaining){
  g.restore()
 }
 function frame(now){
+if(waves.editing){last=now;requestAnimationFrame(frame);return}
+if(waves.lab&&t>=hud.state.until){waves.open('本波结束');requestAnimationFrame(frame);return}
 if(campaign.menu){last=now;requestAnimationFrame(frame);return}
 if(hud.state.ended){last=now;requestAnimationFrame(frame);return}
 if(!$('members').hidden)renderMembers()
@@ -1867,9 +1972,14 @@ if(dx||dy)$('hint').hidden=true
 const battleMode=document.body.classList.contains('battle')
 if(battleMode)rescue.start(hud.state.wave,squad.forced(hud.state.wave)?'战友':['#rescue','#smith','#tunnel','#shovel'].includes(location.hash)&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
 if(battleMode&&hud.state.telegraphWave!==hud.state.wave){
- hud.state.telegraphWave=hud.state.wave;assignSquad(hud.state.wave)
+ hud.state.telegraphWave=hud.state.wave
+ if(waves.active())waves.start()
+ else{
+ assignSquad(hud.state.wave)
  for(const e of foes)if(!e.job&&!(e.dead>0)){placeFoe(e);e.appearAt=t+.85}
+ }
 }
+if(battleMode&&waves.active())waves.tick(dt,now)
 
 const speed=(rescue.carrying&&t>=hud.state.boost?.7:1)*155*CharacterRules.move(hud.state.stats,1)/Math.sqrt($('zoom').value/100)*tuning[0].speed/100
 const ox=hero.x,oy=hero.y
@@ -1890,6 +2000,7 @@ if(kick){
 }
 g.drawImage(BG,0,0,W,H)
 if(battleMode){tunnel.draw();rescue.tick(x,y,dt,eh);rescue.waiting()}
+if(waves.lab&&t>=hud.state.until){g.restore();waves.open("本波结束");requestAnimationFrame(frame);return}
 hud.drops(dt,x,y);if(hud.state.shopping){g.restore();requestAnimationFrame(frame);return}
 let targets=[]
 for(let [i,e] of foes.entries()){
@@ -1904,6 +2015,7 @@ if(e.dead>0){
      {angle:Math.sign(e.pushX)*p*.55,up:9*Math.sin(p*PI),squeeze:.16*p,step:0})
    g.restore()
  }
+ if(e.dead<=0&&battleMode&&waves.active()){e.removed=true;e.dead=Infinity;continue}
  if(e.dead<=0){e.appearAt=battleMode?t+.72:0;e.dead=0;e.action=null;e.contacts={};e.hit=0;e.power=0;e.hp=foeMax(e);placeFoe(e)}
  continue
 }
@@ -1918,7 +2030,7 @@ let step=(hurt.contact?(d>touch-3?1:0):(d>95?1:d<80?-1:0))*(e.type?50.4:72)*dt
 if(i===0||i===1)step*=1.25
 const cfg=tuning[1+e.type]
 if(e.skill==="rifle")step=72*dt
-step*=cfg.speed/100*(1+.46*Math.sin(2*(e.stride??i)))
+step*=waves.mult("speed")*cfg.speed/100*(1+.46*Math.sin(2*(e.stride??i)))
 step=enemyAction(e,u,v,x,y,d,step,dt)
 const dash=e.action?.phase==='dash'
 if(dash){
@@ -1947,7 +2059,7 @@ const walk=gait(e,cfg,dt,step?1:0,i)
 if(e.hit>0){walk.angle+=Math.sign(e.pushX)*e.hit;walk.squeeze+=e.hit*.6}
 u=e.x*W;v=e.y*H-walk.up
 if(e.job)rescue.draw(e.job,u,v,true);else sprite(imgs[1+e.type],u,e.y*H,h,u>x?1:-1,walk);enemyArt(e,u,v,h,u>x?1:-1);g.filter='none'
-line(u-17,v-h*.55,u+17,v-h*.55,'#412827',5);line(u-16,v-h*.55,u-16+32*e.hp/foeMax(e),v-h*.55,'#ed684a',3)
+line(u-17,v-h*.55,u+17,v-h*.55,'#412827',5);line(u-16,v-h*.55,u-16+32*e.hp/(e.maxHp||foeMax(e)),v-h*.55,'#ed684a',3)
 }
 if(battleMode){tickEnemyFire(dt,x,y);if(hud.state.ended){g.restore();requestAnimationFrame(frame);return}rescue.tick(x,y,dt,eh)}
 if(foes.some(e=>e.removed))foes=foes.filter(e=>!e.removed)
@@ -2031,7 +2143,7 @@ if(location.hash==='#stress'){
  for(let j=0;j<2;j++)party.rack(party.spawn(),loadout.slice(0,12),[],12)
  hud.updateStats()
 }
-if(location.hash==='#tunnel'){hud.mode(true);hud.state.wave=5;tunnel.add(hud.state,5);party.spawn();party.spawn();hud.updateStats()}if(['#rescue','#medic','#smith'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#launcher"){hud.mode(true);n=1;loadout[0]=6;arrange()}if(["#blueprint","#plans"].includes(location.hash))hud.blueprintLab();if(location.hash==="#shovel"){hud.mode(true);party.spawn();party.spawn();hud.updateStats();hud.state.wave=4;hud.enterShop(true)}if(location.hash==="#planShop"){hud.mode(true);hud.enterShop(true)}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();campaign.boot();requestAnimationFrame(frame)})
+if(location.hash==='#tunnel'){hud.mode(true);hud.state.wave=5;tunnel.add(hud.state,5);party.spawn();party.spawn();hud.updateStats()}if(['#rescue','#medic','#smith'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#launcher"){hud.mode(true);n=1;loadout[0]=6;arrange()}if(["#blueprint","#plans"].includes(location.hash))hud.blueprintLab();if(location.hash==="#shovel"){hud.mode(true);party.spawn();party.spawn();hud.updateStats();hud.state.wave=4;hud.enterShop(true)}if(location.hash==="#planShop"){hud.mode(true);hud.enterShop(true)}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();campaign.boot();waves.init();requestAnimationFrame(frame)})
 </script></html>
 
 
