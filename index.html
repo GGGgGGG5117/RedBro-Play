@@ -444,7 +444,7 @@ function createInventoryTools(members,reserve,rack){
 
 // One run owns growth and currency. Each instance owns its life, rack and timers.
 function createParty(rules){
- const roles={soldier:{name:'红军战士',traits:{},capacity:6}}
+ const roles={soldier:{name:'红军战士',starter:0,traits:{},capacity:6}}
  const leader={},members=[],fallen=[],reserve=[]
  let seq=0
  const {weapon,inventory}=createInventoryTools(members,reserve,rack)
@@ -462,8 +462,8 @@ function createParty(rules){
   Object.assign(m,{id:++seq,gear:[],role,main,traits:{...def.traits},life:main?(m.life||{}):{},stats:null,
    ready:0,boost:0,lastSteal:-Infinity,regenBank:0,dead:false})
   Object.assign(m.life,{hp:100,before:100,lag:100,at:-Infinity})
-  rack(m,main?[0,1,2,3,4,5]:[0],main?[0,1]:[],def.capacity)
-  members.push(m)
+  rack(m,main?[0,1,2,3,4,5]:[def.starter??0],main?[0,1]:[],def.capacity)
+  m.allowed=def.allowed;members.push(m)
   return m
  }
  function reset(){
@@ -512,11 +512,124 @@ function createParty(rules){
   m.regenBank-=gain
   if(!m.main)for(const arm of m.arms)arm.cd=Math.max(0,arm.cd-dt)
  }
- return {inventory,weapon,roles,leader,members,fallen,reserve,rack,reset,spawn,bind,recalc,restore,hit,tick}
+ function recruit(role,old){
+  if(!roles[role]||old&&(old.main||!members.includes(old)))return
+  const i=members.indexOf(old)
+  if(old)members.splice(i,1)
+  const m=spawn(false,role)
+  if(!m||!old)return m
+  members.splice(i,0,members.pop())
+  const gear=m.gear.slice()
+  for(const w of old.gear){
+   if(gear.length<m.capacity&&(!m.allowed||m.allowed.includes(w[0])))gear.push(w)
+   else reserve.push(w)
+  }
+  rack(old,[],[],old.capacity)
+  rack(m,gear.map(w=>w[0]),gear.map(w=>w[1]),m.capacity,gear)
+  return m
+ }
+ return {recruit,inventory,weapon,roles,leader,members,fallen,reserve,rack,reset,spawn,bind,recalc,restore,hit,tick}
 }
 const party=createParty(CharacterRules)
 
-const rescue=(()=>{
+const squad=(()=>{
+ const config={chance:.1,locked:.5}
+ const forced=wave=>wave===5&&['#ally','#full'].includes(location.hash)
+ const key='redbro.unlocked.1'
+ const unlocked=new Set(['soldier'])
+ try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))unlocked.add(id)}catch{}
+ function choose(){
+  const ids=Object.keys(party.roles),weight=id=>unlocked.has(id)?1:config.locked
+  let roll=Math.random()*ids.reduce((v,id)=>v+weight(id),0)
+  return ids.find(id=>(roll-=weight(id))<0)||ids[0]
+ }
+ function lab(){
+  if(!forced(5))return
+  hud.mode(true);hud.state.wave=5
+  if(location.hash==='#full'){
+   party.roles.testRifle={name:'步枪手（测试）',traits:{},capacity:1,starter:1}
+   const a=party.spawn(),b=party.spawn()
+   party.rack(a,Array.from({length:12},(_,i)=>i%6),[],12)
+   party.rack(b,[2],[],6)
+   hud.updateStats()
+  }
+ }
+ function recruit(role,state,update,resume){
+  const def=party.roles[role],fresh=!unlocked.has(role)
+  unlocked.add(role)
+  let note=fresh?'已解锁 · ':''
+  try{localStorage.setItem(key,JSON.stringify([...unlocked]))}catch{if(fresh)note='仅本次解锁 · '}
+  const box=document.createElement('div')
+  box.id='recruit'
+  box.style.cssText='position:fixed;inset:0;background:#141109ce;z-index:300;display:grid;place-items:center;overflow:auto'
+  box.innerHTML='<div style="width:min(85vw,460px);padding:16px;text-align:center;background:#343428;color:#ffe8b8;border:2px solid #d4ac66;border-radius:10px;font:bold 16px/1.5 sans-serif"><div style="font-size:21px;color:#ffd078">战友获救</div><div style="display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0"><img style="height:75px" src="'+imgs[0].src+'"><div>'+note+def.name+'<br>自带 '+names[def.starter]+' · '+def.capacity+' 个武器槽</div></div><section style="display:grid;grid-template-columns:1fr;gap:7px;height:auto"></section></div>'
+  const panel=box.querySelector('section')
+  function action(label,old,skip=false){
+   const btn=document.createElement('button')
+   btn.style.cssText='display:block;width:100%;height:43px;border:1px solid #bf995e;border-radius:5px;font:bold 15px sans-serif;background:'+(skip?'#23241f;color:#f2dcae':'#eec371;color:#2d2216')
+   btn.textContent=label
+   btn.onclick=()=>{
+    if(!box.isConnected)return
+    box.remove()
+    if(!skip){
+     const m=party.recruit(role,old)
+     update()
+     m.life.hp=m.life.lag=m.life.before=m.stats.hp
+    }
+    state.shopping=false;resume()
+   }
+   panel.append(btn)
+  }
+  if(party.members.length<3)action('招募入队')
+  else{
+   party.members.slice(1).forEach((m,i)=>{
+    const extra=m.gear.length-Math.min(def.capacity-1,m.gear.filter(w=>!def.allowed||def.allowed.includes(w[0])).length)
+    action('替换战友 '+('AB'[i])+' · '+party.roles[m.role].name+'　'+(extra?extra+' 件转入背包':'继承全部装备'),m)
+   })
+   action('放弃招募',null,true)
+  }
+  document.body.append(box)
+ }
+ function follow(fighters,targets,dt,x,y,eh){
+  party.members.slice(1).forEach((m,i)=>{
+   const side=i?1:-1
+   const tx=clamp(x,176,W-176)+side*125,ty=clamp(y+85,85,H-50)
+   const px=(m.x??tx/W)*W,py=(m.y??ty/H)*H
+   const dx=clamp(tx,48,W-48)-px,dy=ty-py,d=len(dx,dy)
+   const step=Math.min(d,dt*205*CharacterRules.move(m.stats,1)/Math.sqrt($('zoom').value/100))
+   const u=clamp(px+dx*step/(d||1),42,W-42),v=clamp(py+dy*step/(d||1),42,H-42)
+   m.x=u/W;m.y=v/H
+   let nearest=Infinity
+   for(const e of targets){
+    if(e.dead>0)continue
+    const dist=len(e.x*W-u,e.y*H-v)
+    if(dist<nearest){nearest=dist;m.face=e.x*W>u?1:-1}
+    if(dt&&hurt.contact&&dist<=22+(e.type?21:18)*eh){
+     e.contacts??={}
+     if(t-(e.contacts[m.id]??-Infinity)>=hurt.interval){
+      e.contacts[m.id]=t
+      party.hit(m,CharacterRules.taken(m.stats,hurt.damage,hud.state.helmets,Math.random()),t)
+      if(m.dead)return
+     }
+    }
+   }
+   const pose=gait(m,tuning[0],dt,Math.min(1,d/20))
+   g.save()
+   if(t-m.life.at<.1)g.filter='brightness(2)'
+   sprite(imgs[0],u,v,76,m.face||1,pose)
+   g.restore()
+   line(u-23,v-48,u+23,v-48,'#192220',8)
+   line(u-22,v-48,u-22+44*m.life.hp/m.stats.hp,v-48,'#81d4ad',5)
+   g.save();g.textAlign='center';g.font='bold 17px sans-serif';g.strokeStyle='#171d18';g.lineWidth=4;g.fillStyle='#cefadc'
+   const tag='AB'[party.members.indexOf(m)-1]
+   g.strokeText(tag,u-33,v-42);g.fillText(tag,u-33,v-42);g.restore()
+   fighters.push({member:m,x:u,y:v-pose.up})
+  })
+ }
+ return {config,lab,choose,unlocked,forced,recruit,follow}
+})()
+
+;const rescue=(()=>{
  let person=null
  const options={chance:.2,radius:22+20}
  function reset(){person=null}
@@ -524,7 +637,13 @@ const rescue=(()=>{
   if(person?.wave===wave)return person
   foes=foes.filter(e=>!e.job)
   person={wave,phase:'none'}
-  if(wave<5||(!job&&Math.random()>=options.chance))return person
+  if(wave<5)return person
+  if(!job){
+   const roll=Math.random()
+   if(roll>=options.chance+squad.config.chance)return person
+   if(roll>=options.chance)job='战友'
+  }
+  if(job==='战友')person.role=location.hash==='#full'&&wave===5?'testRifle':squad.choose()
   const x=hero.x>.5?.32:.68,y=hero.y>.5?.37:.63
   return Object.assign(person,{job:job||(Math.random()<.5?'铁匠':'郎中'),x,y,phase:'waiting',hearts:3,next:0})
  }
@@ -549,6 +668,14 @@ const rescue=(()=>{
  }
  function draw(job,x,y,zombie=false,head=false){
   g.save();g.translate(x,y);g.lineJoin='round';g.lineCap='round'
+  if(job==='战友'){
+   if(zombie)g.filter='hue-rotate(75deg) saturate(.8)'
+   if(head)g.drawImage(imgs[0],0,0,imgs[0].width,imgs[0].height*.59,-25,-31,50,37)
+   else sprite(imgs[0],0,0,66,1,{angle:zombie?.22:-.16,step:0,up:0,squeeze:.08})
+   g.filter='none'
+   if(zombie){g.fillStyle='#f64328';g.fillRect(-4,-7,6,4);g.fillRect(9,-7,5,4)}
+   g.restore();return
+  }
   const smith=job==='铁匠',ink='#20191a',cloth=smith?'#834630':'#e2d2ad'
   function paint(path,color,width=4){
    const d=new Path2D(path);g.fillStyle=color;g.fill(d)
@@ -592,6 +719,7 @@ const rescue=(()=>{
   if(p?.phase==='waiting')p.phase='lost'
   if(p?.phase!=='carried')return resume()
   p.phase='saved';s.shopping=true;joy=null;keys={}
+  if(p.role)return squad.recruit(p.role,s,update,resume)
   const key=p.job==='郎中'?'salve':'wrench'
   const item=items[key]
   const box=document.createElement('div')
@@ -1146,7 +1274,7 @@ function bladeTrail(reach,s,fade){
  }
  g.closePath();g.fill();g.restore()
 }
-function sweep(a,targets,u,v,reach,eh,s,mirror){
+function sweep(a,targets,u,v,reach,eh,s,mirror,owner){
  // Test the entire angle traversed since the previous frame, including at low FPS.
  const start=(2*a.progress-1)*halfSweep,end=(2*s-1)*halfSweep
  for(const e of targets){
@@ -1157,18 +1285,18 @@ function sweep(a,targets,u,v,reach,eh,s,mirror){
    const diff=local-clamp(local,start,end),d=len(dx,dy)
    const along=d*Math.cos(diff)
    if(len(along-clamp(along,0,reach),d*Math.sin(diff))>(e.type?21:18)*eh)continue
-   a.hitSet.add(e);impact(e,a.damage,u,v)
+   a.hitSet.add(e);impact(e,a.damage,u,v,owner)
  }
  a.progress=s
 }
-function impact(e,power,sx,sy){
+function impact(e,power,sx,sy,st=party.leader){
  if(e.dead>0)return
  cue('hit',460,130,.055,.042)
  let dx=e.x*W-sx,dy=e.y*H-sy
  if(len(dx,dy)<4){dx=(e.x-hero.x)*W;dy=(e.y-hero.y)*H}
- const st=hud.state
- if(hurt.hp>0&&hurt.hp<st.stats.hp&&CharacterRules.steal(st.stats,Math.random(),t-st.lastSteal)){
-  hurt.hp++;st.lastSteal=t
+ const life=st.life
+ if(life.hp>0&&life.hp<st.stats.hp&&CharacterRules.steal(st.stats,Math.random(),t-st.lastSteal)){
+  life.hp++;st.lastSteal=t
  }
  const angle=Math.atan2(dy,dx),kick=(7+power*4)*(1+st.stats.push/100)*(e.type?.58:1)
  e.pushX=Math.cos(angle)*kick;e.pushY=Math.sin(angle)*kick
@@ -1302,7 +1430,7 @@ let m=Math.max(1,len(dx,dy)),r=+$('dist').value,z=$('size').value/100,eh=$('enem
 let pad=44
 if(dx||dy)$('hint').hidden=true
 const battleMode=document.body.classList.contains('battle')
-if(battleMode)rescue.start(hud.state.wave,location.hash==='#rescue'&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
+if(battleMode)rescue.start(hud.state.wave,squad.forced(hud.state.wave)?'战友':location.hash==='#rescue'&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
 const speed=(rescue.carrying&&t>=hud.state.boost?.7:1)*155*CharacterRules.move(hud.state.stats,1)/Math.sqrt($('zoom').value/100)*tuning[0].speed/100
 const ox=hero.x,oy=hero.y
 const [mxHud,myHud]=hud.move(dx/m,dy/m)
@@ -1335,7 +1463,7 @@ if(e.dead>0){
      {angle:Math.sign(e.pushX)*p*.55,up:9*Math.sin(p*PI),squeeze:.16*p,step:0})
    g.restore()
  }
- if(e.dead<=0){e.dead=0;e.hit=0;e.power=0;e.hp=e.type?7:5;e.x=[.08,.92,.7,.27,.94,.35][i];e.y=[.3,.66,.14,.85,.26,.11][i];if(len(e.x*W-x,e.y*H-y)<145){e.x=1-e.x;e.y=1-e.y}}
+ if(e.dead<=0){e.dead=0;e.contacts={};e.hit=0;e.power=0;e.hp=e.type?7:5;e.x=[.08,.92,.7,.27,.94,.35][i];e.y=[.3,.66,.14,.85,.26,.11][i];if(len(e.x*W-x,e.y*H-y)<145){e.x=1-e.x;e.y=1-e.y}}
  continue
 }
 let u=e.x*W,v=e.y*H,d=len(u-x,v-y)||1
@@ -1374,8 +1502,13 @@ g.restore()
 x+=Math.sin(pose.angle)*38*tuning[0].follow/100
 y-=pose.up*tuning[0].follow/100
 if(show||slot>=0){g.setLineDash([4,5]);g.strokeStyle='#fff1c284';g.lineWidth=1.5;for(let radius of layout===1?[r*.76,r*1.28]:[r]){g.beginPath();g.arc(x,y,radius,0,T);g.stroke()}g.setLineDash([])}
-for(let a of arms){
-let i=a.i,k=loadout[i],ang=slotAngles[i],R=r
+const fighters=[{member:party.leader,x,y}]
+if(battleMode&&location.hash!=='#members')squad.follow(fighters,targets,dt,x,y,eh)
+for(const {member,x,y} of fighters){
+const n=member.ids.length
+for(let a of member.arms){
+
+let i=a.i,k=member.ids[i],ang=slotAngles[i],R=r
 if(layout===1&&n>1){ang=slotAngles[i%6];R*=i>=6?1.28:(n>6||i%2===0)?.76:1.28}
 let u=x+R*Math.cos(ang),v=y+R*Math.sin(ang)
 if(layout===2){let side=i%2,rows=Math.ceil((n-side)/2);u=x+(side?r:-r);v=y+((rows-1)/2-Math.floor(i/2))*Math.min(42,2*r/Math.max(1,rows-1))}
@@ -1383,14 +1516,14 @@ let target,dist=Infinity
 for(let e of targets){let D=len(e.x*W-u,e.y*H-v);if(D<dist){target=e;dist=D}}
 let goal=k===2&&a.k?a.a:target?Math.atan2(target.y*H-v,target.x*W-u):ang
 let delta=Math.atan2(Math.sin(goal-a.a),Math.cos(goal-a.a))
-a.a+=paused&&a.fresh!==false?delta:clamp(delta,-dt*12,dt*12);a.fresh=false;a.cd-=dt;a.k=Math.max(0,a.k-dt)
+a.a+=paused&&a.fresh!==false?delta:clamp(delta,-dt*12,dt*12);a.fresh=false;if(member.main)a.cd-=dt;a.k=Math.max(0,a.k-dt)
 let im=imgs[3+k],w=[42,76,60,38,54,70][k]*z,h=w*im.height/im.width
-const rangeScale=1+hud.state.stats.range/100;let tip=k===3?0:w*.55,dyTip=k===3?0:-h*[.28,.22,0,0,.19,.25][k]*(Math.cos(a.a)<0?-1:1),mx=u+Math.cos(a.a)*tip-Math.sin(a.a)*dyTip,my=v+Math.sin(a.a)*tip+Math.cos(a.a)*dyTip;if(dt&&target&&a.cd<=0&&Math.abs(delta)<.18&&(k!==2?dist<=[650,1100,111,560,600,850][k]*rangeScale:dist<w*1.85*rangeScale+(target.type?21:18)*eh)){
-const attack=hud.attack(k,hud.state.tiers[i]||0,Math.random());a.damage=attack.damage;a.cd=attack.interval;a.swing=Math.min(.36,a.cd*.9);a.k=k===2?a.swing:k===3?.49:recoil[k][0]
+const rangeScale=1+member.stats.range/100;let tip=k===3?0:w*.55,dyTip=k===3?0:-h*[.28,.22,0,0,.19,.25][k]*(Math.cos(a.a)<0?-1:1),mx=u+Math.cos(a.a)*tip-Math.sin(a.a)*dyTip,my=v+Math.sin(a.a)*tip+Math.cos(a.a)*dyTip;if(dt&&target&&a.cd<=0&&Math.abs(delta)<.18&&(k!==2?dist<=[650,1100,111,560,600,850][k]*rangeScale:dist<w*1.85*rangeScale+(target.type?21:18)*eh)){
+const attack=hud.attack(k,member.tiers[i]||0,Math.random(),member);a.damage=attack.damage;a.cd=attack.interval;a.swing=Math.min(.36,a.cd*.9);a.k=k===2?a.swing:k===3?.49:recoil[k][0]
 if(k===2){a.hitSet=new Set();a.progress=0}
 else {
  if(k!==3)cue('fire',310,48,.085,.055)
- shots.push({damage:a.damage,x:mx,y:my,tx:target.x*W,ty:target.y*H,e:target,k,p:0,time:k===3?.49:Math.max(.075,dist/740)})
+ shots.push({owner:member,damage:a.damage,x:mx,y:my,tx:target.x*W,ty:target.y*H,e:target,k,p:0,time:k===3?.49:Math.max(.075,dist/740)})
 }
 }
 let offset=0
@@ -1398,7 +1531,7 @@ g.save();g.translate(u,v);g.rotate(a.a);if(Math.cos(a.a)<0)g.scale(1,-1)
 if(k===2&&a.k){
  const p=1-a.k/a.swing,wind=clamp(p/.18,0,1),recover=clamp((p-.72)/.28,0,1)
  const s=clamp((p-.18)/.54,0,1),reach=w*1.85*rangeScale
- if(dt&&s>a.progress)sweep(a,targets,u,v,reach,eh,s,Math.cos(a.a)<0?-1:1)
+ if(dt&&s>a.progress)sweep(a,targets,u,v,reach,eh,s,Math.cos(a.a)<0?-1:1,member)
  bladeTrail(reach,s,(1-recover)**2)
  g.rotate(halfSweep*(2*s-1)*wind*(1-recover))
  offset=(reach-w*.62)*wind*(1-recover)**2
@@ -1415,11 +1548,12 @@ g.drawImage(im,-w*.38+offset,-h*.5,w,h)
 g.restore()
 if(show||slot===i){circle(u,v+14,10,slot===i?'#ffbd52':'#232d38');g.fillStyle=slot===i?'#211e19':'white';g.textAlign='center';g.font='bold 12px sans-serif';g.fillText(i+1,u,v+18)}
 }
+}
 for(let b of shots){
 b.p+=dt*(b.k===3?1:shotRate)/b.time;let p=Math.min(1,b.p),u=b.x+(b.tx-b.x)*p,v=b.y+(b.ty-b.y)*p
 if(b.k===3){g.save();g.translate(u,v-50*Math.sin(PI*p));g.rotate(10*p);const w=32*z,h=w*imgs[6].height/imgs[6].width;g.drawImage(imgs[6],-w/2,-h/2,w,h);g.restore()}
 else bullet(g,u,v,Math.atan2(b.ty-b.y,b.tx-b.x),styleId,$('caliber').value/225/Math.sqrt($('zoom').value/100),len(u-b.x,v-b.y))
-if(p===1){if(b.k===3){cue('blast',155,32,.21,.13);emitBlast(u,v,67);targets.filter(e=>len(e.x*W-u,e.y*H-v)<67).forEach(e=>impact(e,b.damage,u,v))}else impact(b.e,b.damage,b.x,b.y)}
+if(p===1){if(b.k===3){cue('blast',155,32,.21,.13);emitBlast(u,v,67);targets.filter(e=>len(e.x*W-u,e.y*H-v)<67).forEach(e=>impact(e,b.damage,u,v,b.owner))}else impact(b.e,b.damage,b.x,b.y,b.owner)}
 }
 shots=shots.filter(b=>b.p<1)
 fx=fx.filter(f=>t-f.at<blastDuration);for(const f of fx)drawBlast(f)
@@ -1430,7 +1564,7 @@ drawHealth(hero.x*W,hero.y*H)
 hud.render(hero.x*W,hero.y*H,dx,dy,m)
 requestAnimationFrame(frame)
 }
-reset();if(['#rescue','#medic'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
+reset();squad.lab();if(['#rescue','#medic'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
 </script></html>
 
 
