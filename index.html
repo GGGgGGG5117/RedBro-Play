@@ -1686,6 +1686,24 @@ function endRun(){
 }
 
 
+// Sample once per warning. Keep the marker stationary while the player moves.
+function placeFoe(e){
+ const margin=48, radius=Math.min(H*.46,W*.38), p=rescue.current
+ let best=-Infinity
+ for(let k=0;k<80;k++){
+  const angle=Math.random()*Math.PI*2, r=radius*(.58+.42*Math.random())
+  const x=hero.x*W+Math.cos(angle)*r,y=hero.y*H+Math.sin(angle)*r
+  if(x<margin||x>W-margin||y<margin||y>H-margin)continue
+  let space=p?.phase==='waiting'?Math.hypot(x-p.x*W,y-p.y*H)/130:Infinity
+  for(const f of foes)if(f!==e&&!(f.dead>0))space=Math.min(space,Math.hypot(x-f.x*W,y-f.y*H)/76)
+  if(space>best){best=space;e.x=x/W;e.y=y/H}
+  if(space>=1)return
+ }
+ if(best===-Infinity){
+  e.x=hero.x+(hero.x>.5?-1:1)*radius*.6/W
+  e.y=hero.y+(hero.y>.5?-1:1)*radius*.6/H
+ }
+}
 function spawnMark(x,y,friendly,remaining){
  g.save();g.translate(x,y)
  const scale=1+.11*Math.sin(remaining*14)
@@ -1711,11 +1729,12 @@ let m=Math.max(1,len(dx,dy)),r=+$('dist').value,z=$('size').value/100,eh=$('enem
 let pad=44
 if(dx||dy)$('hint').hidden=true
 const battleMode=document.body.classList.contains('battle')
+if(battleMode)rescue.start(hud.state.wave,squad.forced(hud.state.wave)?'战友':['#rescue','#smith','#tunnel','#shovel'].includes(location.hash)&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
 if(battleMode&&hud.state.telegraphWave!==hud.state.wave){
  hud.state.telegraphWave=hud.state.wave
- for(const e of foes)if(!e.job&&!(e.dead>0))e.appearAt=t+.85
+ for(const e of foes)if(!e.job&&!(e.dead>0)){placeFoe(e);e.appearAt=t+.85}
 }
-if(battleMode)rescue.start(hud.state.wave,squad.forced(hud.state.wave)?'战友':['#rescue','#smith','#tunnel','#shovel'].includes(location.hash)&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
+
 const speed=(rescue.carrying&&t>=hud.state.boost?.7:1)*155*CharacterRules.move(hud.state.stats,1)/Math.sqrt($('zoom').value/100)*tuning[0].speed/100
 const ox=hero.x,oy=hero.y
 const [mxHud,myHud]=hud.move(dx/m,dy/m)
@@ -1749,13 +1768,13 @@ if(e.dead>0){
      {angle:Math.sign(e.pushX)*p*.55,up:9*Math.sin(p*PI),squeeze:.16*p,step:0})
    g.restore()
  }
- if(e.dead<=0){e.appearAt=battleMode?t+.72:0;e.dead=0;e.contacts={};e.hit=0;e.power=0;e.hp=e.type?7:5;e.x=[.08,.92,.7,.27,.94,.35][i];e.y=[.3,.66,.14,.85,.26,.11][i];if(len(e.x*W-x,e.y*H-y)<145){e.x=1-e.x;e.y=1-e.y}}
+ if(e.dead<=0){e.appearAt=battleMode?t+.72:0;e.dead=0;e.contacts={};e.hit=0;e.power=0;e.hp=e.type?7:5;placeFoe(e)}
  continue
 }
 if(e.appearAt>t)continue
 let u=e.x*W,v=e.y*H,d=len(u-x,v-y)||1
 const touch=22+(e.type?21:18)*eh
-let step=(hurt.contact?(d>touch-3?1:0):(d>95?1:d<80?-1:0))*(e.type?21:30)*dt
+let step=(hurt.contact?(d>touch-3?1:0):(d>95?1:d<80?-1:0))*(e.type?42:60)*dt
 if(i===0||i===1)step*=1.25
 const cfg=tuning[1+e.type]
 step*=cfg.speed/100*(1+.46*Math.sin(2*(e.stride??i)))
