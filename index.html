@@ -512,7 +512,104 @@ function createParty(rules){
 }
 const party=createParty(CharacterRules)
 
-const hud=(()=>{
+const rescue=(()=>{
+ let person=null
+ const options={chance:.2,radius:22+20}
+ function reset(){person=null}
+ function start(wave,job){
+  if(person?.wave===wave)return person
+  foes=foes.filter(e=>!e.job)
+  person={wave,phase:'none'}
+  if(wave<5||(!job&&Math.random()>=options.chance))return person
+  const x=hero.x>.5?.32:.68,y=hero.y>.5?.37:.63
+  return Object.assign(person,{job:job||(Math.random()<.5?'铁匠':'郎中'),x,y,phase:'waiting',hearts:3,next:0})
+ }
+ function die(){if(person?.phase==='carried')person.phase='lost'}
+ function tick(x,y,dt){
+  const p=person
+  if(!dt||p?.phase!=='waiting')return
+  const u=p.x*W,v=p.y*H
+  if(len(u-x,v-y)<=options.radius){p.phase='carried';return}
+  const touching=foes.filter(e=>!e.dead&&len(e.x*W-u,e.y*H-v)<=40)
+  const hit=touching.length>0
+  if(!hit||t+1e-8<p.next)return
+  p.next=t+1
+  if(--p.hearts===0){
+   p.phase='turned'
+   foes.push({job:p.job,x:p.x,y:p.y,type:0,hp:5,hit:0})
+  }
+ }
+ function draw(job,x,y,zombie=false,head=false){
+  g.save();g.translate(x,y);g.lineJoin='round';g.lineCap='round'
+  const smith=job==='铁匠',ink='#20191a',cloth=smith?'#834630':'#e2d2ad'
+  function paint(path,color,width=4){
+   const d=new Path2D(path);g.fillStyle=color;g.fill(d)
+   if(width){g.strokeStyle=ink;g.lineWidth=width;g.stroke(d)}
+  }
+  if(!head){
+   paint('M-19 20L-14 32L-7 23M8 22L15 32L20 20',ink)
+   paint('M-21 0L-25 22Q0 29 25 22L20 0Z',cloth)
+   paint('M-17 6L11 24L21 22L-6 5','#54362a',2)
+  }
+  paint('M-24 -13Q-28 12 -5 12Q26 16 24 -8Q23 -26 0 -25Q-22 -26 -24 -13Z',zombie?'#829563':'#edbd86')
+  paint('M-25 -9Q-29 -31 -3 -30Q22 -31 24 -12L11 -17L-13 -16L-21 -6Z',smith?'#433534':'#c2b8a4')
+  paint('M-25 -19Q0 -24 24 -19L25 -12Q1 -16 -25 -10Z',cloth,3)
+  if(!smith)paint('M-3 -23H3V-20H7V-15H3V-11H-3V-15H-7V-20H-3Z','#af3430',0)
+  if(smith)paint('M-19 3Q0 12 20 3L12 16L-7 17Z','#50372b',3)
+  for(const i of [-9,12]){
+   g.beginPath();g.ellipse(i,-4,3.8,5,0,0,Math.PI*2)
+   g.fillStyle=zombie?'#ff5033':'#fff3cf';g.fill();g.lineWidth=2.5;g.strokeStyle=ink;g.stroke()
+  }
+  if(zombie)paint('M-11 4L-5 1L3 6L10 2L14 7L0 10Z',ink,1)
+  g.restore()
+ }
+ function waiting(){
+  const p=person
+  if(p?.phase!=='waiting')return
+  const x=p.x*W,y=p.y*H
+  draw(p.job,x,y)
+  g.save();g.translate(x,y-47)
+  const heart=new Path2D('M0 7C-18 -3 -5 -12 0 -5C5 -12 18 -3 0 7')
+  g.lineWidth=3;g.strokeStyle='#381d18';g.fillStyle='#ff5750'
+  g.translate(-10*(p.hearts-1),0)
+  for(let i=0;i<p.hearts;i++){g.stroke(heart);g.fill(heart);g.translate(20,0)}
+  g.restore()
+ }
+ function finish(s,update,resume){
+  const p=person
+  if(p?.phase==='waiting')p.phase='lost'
+  if(p?.phase!=='carried')return resume()
+  p.phase='saved';s.shopping=true;joy=null;keys={}
+  const box=document.createElement('div')
+  box.style.cssText='position:fixed;inset:0;z-index:300;background:#120f0bbb;display:grid;place-items:center;color:#ffe7af;text-align:center'
+  const card=document.createElement('div')
+  card.style.cssText='background:#353426;border:2px solid #cba361;border-radius:12px;padding:16px;width:min(560px,85vw);max-height:80vh;overflow:auto'
+  card.innerHTML='<b style="font-size:21px">救援成功 · '+p.job+'</b>'
+  box.append(card);document.body.append(box)
+  function button(text,apply){
+   const b=document.createElement('button')
+   b.style.cssText='display:inline-block;padding:10px;margin:5px;background:#edc478;color:#302518;font-weight:bold;border-radius:6px;min-height:42px'
+   b.textContent=text;b.onclick=()=>{
+    if(!box.isConnected)return
+    box.remove();apply();s.shopping=false;resume()
+   };card.append(b)
+  }
+  if(p.job==='郎中'){
+   card.innerHTML+='<p>药膏 · 生命再生 +1 / 5秒</p>'
+   button('领取药膏',()=>{s.growth.regen=(s.growth.regen||0)+1;update()})
+  }else{
+   card.innerHTML+='<p>磨刀石 · 选择一把武器提升一级品质</p>'
+   const grades=['普通','精良','稀有','史诗']
+   party.leader.gear.forEach((w,i)=>{
+    if(w[1]<3)button(names[w[0]]+' · '+grades[w[1]]+' → '+grades[w[1]+1],()=>{s.tiers[i]=++w[1]})
+   })
+   if(!card.querySelector('button'))button('暂无可提升武器，继续',()=>{})
+  }
+ }
+ return {reset,start,tick,die,finish,draw,waiting,options,get current(){return person},get carrying(){return person?.phase==='carried'}}
+})()
+
+;const hud=(()=>{
 const main=document.querySelector('main'),ink='#1c1819',cream='#fff1cd'
 const path=(d,f,s=ink,w=3)=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'
 const box=(x,y,w,h,f,r=0,s='none',v=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+v+'"/>'
@@ -550,7 +647,7 @@ const icon=new Image()
 icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="-30 -30 60 60"><defs><radialGradient id="shine"><stop stop-color="#ffbf48"/><stop offset="1" stop-color="#ff740000"/></radialGradient></defs>'+dot(0,0,30,'url(#shine)')+star+'</svg>')
 const state={};party.bind(state)
 function reset(){
- party.reset();Object.assign(state,{ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,xp:0,level:1,wave:1,until:30,ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
+ rescue.reset();party.reset();Object.assign(state,{ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,xp:0,level:1,wave:1,until:30,ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
  showGroup(0)
 }
 function mode(on){
@@ -741,7 +838,7 @@ function collect(){
  if(state.xp>=6){state.xp=Math.round((state.xp-6)*100)/100;state.level++;if(document.body.classList.contains("battle"))state.pending++;state.notice=t+.8}
 }
 function drops(dt,x,y){
- if(t>=state.until)state.coins=R.settle(state.shared,state.coins);if(t>=state.until&&document.body.classList.contains("battle")){beginRewards();return} if(t>=state.until){state.wave++;state.until+=30}
+ if(t>=state.until)state.coins=R.settle(state.shared,state.coins);if(t>=state.until&&document.body.classList.contains("battle")){rescue.finish(state,updateStats,()=>beginRewards());return} if(t>=state.until){state.wave++;state.until+=30}
  for(let i=state.stars.length-1;i>=0;i--){
    const item=state.stars[i],dx=x-item.x*W,dy=y-item.y*H,d=len(dx,dy)
    if(dt&&(d<R.pickup(state.stats)||t-item.born>2.6))item.pull=true
@@ -1172,7 +1269,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="defeat" hidden><div><h2>�
 $('defeat').querySelector('button').onclick=()=>reset()
 function endRun(){
  const s=hud.state
- s.ended=true;joy=null;keys={}
+ rescue.die();s.ended=true;joy=null;keys={}
  $('defeat').querySelector('output').textContent='第 '+s.wave+' 波　等级 '+s.level+'　红星 '+s.coins
  $('defeat').hidden=false
 }
@@ -1191,7 +1288,9 @@ let m=Math.max(1,len(dx,dy)),r=+$('dist').value,z=$('size').value/100,eh=$('enem
 // Only the player body limits movement, never the orbit radius.
 let pad=44
 if(dx||dy)$('hint').hidden=true
-const speed=155*CharacterRules.move(hud.state.stats,1)/Math.sqrt($('zoom').value/100)*tuning[0].speed/100
+const battleMode=document.body.classList.contains('battle')
+if(battleMode)rescue.start(hud.state.wave,location.hash==='#rescue'&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
+const speed=(rescue.carrying&&t>=hud.state.boost?.7:1)*155*CharacterRules.move(hud.state.stats,1)/Math.sqrt($('zoom').value/100)*tuning[0].speed/100
 const ox=hero.x,oy=hero.y
 const [mxHud,myHud]=hud.move(dx/m,dy/m)
 hero.x=clamp(hero.x+mxHud*dt*speed/W,pad/W,1-pad/W);hero.y=clamp(hero.y+myHud*dt*speed/H,pad/H,1-pad/H)
@@ -1208,10 +1307,12 @@ if(kick){
  g.translate(kick*Math.cos(age*175),kick*Math.sin(age*221+.8))
 }
 g.drawImage(BG,0,0,W,H)
+if(battleMode){rescue.tick(x,y,dt);rescue.waiting()}
 hud.drops(dt,x,y);if(hud.state.shopping){g.restore();requestAnimationFrame(frame);return}
 let targets=[]
 for(let [i,e] of foes.entries()){
 if(e.dead>0){
+ if(e.job){e.removed=true;continue}
  e.dead-=dt
  if(e.dead>.46){
    const p=(.6-e.dead)/.14
@@ -1245,13 +1346,15 @@ if(e.hit>.075)g.filter='brightness(3) saturate(0)'
 const walk=gait(e,cfg,dt,step?1:0,i)
 if(e.hit>0){walk.angle+=Math.sign(e.pushX)*e.hit;walk.squeeze+=e.hit*.6}
 u=e.x*W;v=e.y*H-walk.up
-sprite(imgs[1+e.type],u,e.y*H,h,u>x?1:-1,walk);g.filter='none'
+if(e.job)rescue.draw(e.job,u,v,true);else sprite(imgs[1+e.type],u,e.y*H,h,u>x?1:-1,walk);g.filter='none'
 line(u-17,v-h*.55,u+17,v-h*.55,'#412827',5);line(u-16,v-h*.55,u-16+32*e.hp/(e.type?7:5),v-h*.55,'#ed684a',3)
 }
+if(foes.some(e=>e.removed))foes=foes.filter(e=>!e.removed)
 let near=targets.sort((a,b)=>len(a.x*W-x,a.y*H-y)-len(b.x*W-x,b.y*H-y))[0]
 if(near&&dt&&Math.abs(near.x*W-x)>10)face=near.x*W>x?1:-1
 g.save()
 if((t-hurt.at)*1000<hurt.flash)g.filter='brightness(4) saturate(0)'
+if(rescue.carrying)rescue.draw(rescue.current.job,x-face*29,y-22-pose.up,false,true)
 sprite(imgs[0],x,y,76,face,pose)
 g.restore()
 x+=Math.sin(pose.angle)*38*tuning[0].follow/100
@@ -1312,7 +1415,7 @@ drawHealth(hero.x*W,hero.y*H)
 hud.render(hero.x*W,hero.y*H,dx,dy,m)
 requestAnimationFrame(frame)
 }
-reset();hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
+reset();if(['#rescue','#medic'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
 </script></html>
 
 
