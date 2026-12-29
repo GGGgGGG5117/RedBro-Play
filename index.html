@@ -560,7 +560,66 @@ function createParty(rules){
 }
 const party=createParty(CharacterRules)
 
-const squad=(()=>{
+function drawTunnelMouth(x,y,active){
+ g.save()
+ g.translate(x,y)
+ g.lineJoin='round';g.lineCap='round'
+ function shape(path,fill,width=4){
+  const d=new Path2D(path)
+  g.fillStyle=fill;g.fill(d)
+  if(width){g.strokeStyle='#30241e';g.lineWidth=width;g.stroke(d)}
+ }
+ shape('M-63 8Q-56 -22 -18 -24L13 -26Q52 -24 61 4L53 19 22 28-32 26-60 18Z','#715136')
+ shape('M-48 0Q-31 -25 22 -17Q48 -14 49 6Q33 26 -24 19Q-53 12 -48 0','#241d1a')
+ shape('M-38 16L-22 -13H-15L-26 18M-6 20L3 -15H10L5 20','#9b7046',2)
+ for(let i=0;i<3;i++)line(-24-i*4,-8+9*i,5-i*2,-8+9*i,'#cb965b',4)
+ shape('M-59 4L-48 -10-38 -8-44 4ZM18 21L37 14 45 18 34 25ZM-37 18L-19 22-21 27-40 24Z','#b08b5e',2)
+ g.translate(0,-52+(active?3*Math.sin(t*5):0))
+ shape('M-18 -8L0 1 18 -8 18 2 0 13-18 2Z',active?'#f5d37e':'#908772',3)
+ g.restore()
+}
+const tunnel=(()=>{
+ let wave=0,doors=[],blocked=-1
+ function reset(){wave=0;doors=[];blocked=-1}
+ function start(s){
+  if(wave===s.wave)return
+  reset();wave=s.wave
+  if(!s.shovel)return
+  const p=rescue.current
+  for(const x of [.22,.78]){
+   const ys=[.32,.5,.68].filter(y=>Math.hypot((hero.x-x)*W,(hero.y-y)*H)>150&&
+    (p?.phase!=='waiting'||Math.hypot((p.x-x)*W,(p.y-y)*H)>145))
+   const y=ys[Math.floor(Math.random()*ys.length)]??.32
+   doors.push({x,y})
+  }
+ }
+ function transfer(i){
+  const exit=doors[1-i]
+  hero.x=exit.x;hero.y=exit.y
+  blocked=1-i
+  party.members.slice(1).forEach((m,j)=>{
+   m.x=exit.x+(j?110:-110)/W;m.y=exit.y+85/H
+   m.vx=m.vy=0;m.patrol=null
+  })
+ }
+ function step(s,dt){
+  start(s)
+  if(!dt||doors.length!==2||t>=s.until)return
+  const distance=doors.map(d=>Math.hypot((hero.x-d.x)*W,(hero.y-d.y)*H))
+  if(blocked>=0){
+   if(distance[blocked]<70)return
+   blocked=-1
+  }
+  const i=distance.findIndex(d=>d<=46)
+  if(i>=0)transfer(i)
+ }
+ function draw(){
+  doors.forEach((d,i)=>drawTunnelMouth(d.x*W,d.y*H,i!==blocked))
+ }
+ return {reset,step,draw,get doors(){return doors},get blocked(){return blocked}}
+})()
+
+;const squad=(()=>{
  const config={chance:.1,locked:.5}
  const forced=wave=>wave===5&&['#ally','#full'].includes(location.hash)
  const key='redbro.unlocked.1'
@@ -786,6 +845,7 @@ const squad=(()=>{
  const head='M37 34Q60 37 58 15L47 24L40 17L49 6Q28 4 29 25'
  const tail='Q0 49 10 56Q18 63 24 51'
  const items={
+  shovel:{name:'工兵铲',icon:svg('<path fill="#a36537" d="M18 42L43 16 49 22 24 48Z"/><path fill="#cb8d4d" fill-rule="evenodd" d="M35 16L47 4 61 18 49 30ZM43 16L48 12 53 17 49 22Z"/><path fill="#878f91" d="M5 58L6 43 18 31 34 47 22 59Z"/><path fill="#50595d" stroke="none" d="M8 56L24 41 30 47 20 56Z"/>')},
   wrench:{name:'进阶扳手',type:'一次性道具',desc:'在商店打开武器详情，点击「进阶」将该武器提升一个品质。',icon:svg('<path d="'+head+'L8 42'+tail+'Z"/><circle cx="16" cy="49" r="4" fill="#605744"/>')},
   broken:{name:'断裂的扳手',icon:svg('<g fill="#897e72"><path d="'+head+'L26 29L34 28L33 37Z"/><path d="M21 34L8 42'+tail+'L29 43L24 44L26 36Z"/></g><path stroke="#f29267" d="M14 21L20 27M38 42L44 48"/>')},
   salve:{name:'药膏',type:'被动道具',desc:'生命再生 +1，每 5 秒额外恢复 1 点生命。',icon:svg('<rect x="10" y="18" width="44" height="39" rx="10" fill="#e8d6ab"/><rect x="10" y="9" width="44" height="13" rx="4" fill="#73845c"/><path stroke="#ac3928" stroke-width="7" d="M32 29V50M22 39H42"/>')}
@@ -834,7 +894,7 @@ const icon=new Image()
 icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="-30 -30 60 60"><defs><radialGradient id="shine"><stop stop-color="#ffbf48"/><stop offset="1" stop-color="#ff740000"/></radialGradient></defs>'+dot(0,0,30,'url(#shine)')+star+'</svg>')
 const state={};party.bind(state)
 function reset(){
- rescue.reset();party.reset();Object.assign(state,{ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],blueprints:[],wrench:0,broken:0,salve:0,kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,xp:0,level:1,wave:1,until:30,ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
+ tunnel.reset();rescue.reset();party.reset();Object.assign(state,{shovel:0,ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],blueprints:[],wrench:0,broken:0,salve:0,kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,xp:0,level:1,wave:1,until:30,ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
  showGroup(0)
 }
 function mode(on){
@@ -1508,11 +1568,12 @@ let m=Math.max(1,len(dx,dy)),r=+$('dist').value,z=$('size').value/100,eh=$('enem
 let pad=44
 if(dx||dy)$('hint').hidden=true
 const battleMode=document.body.classList.contains('battle')
-if(battleMode)rescue.start(hud.state.wave,squad.forced(hud.state.wave)?'战友':['#rescue','#smith'].includes(location.hash)&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
+if(battleMode)rescue.start(hud.state.wave,squad.forced(hud.state.wave)?'战友':['#rescue','#smith','#tunnel'].includes(location.hash)&&hud.state.wave===5?'铁匠':location.hash==='#medic'&&hud.state.wave===5?'郎中':null)
 const speed=(rescue.carrying&&t>=hud.state.boost?.7:1)*155*CharacterRules.move(hud.state.stats,1)/Math.sqrt($('zoom').value/100)*tuning[0].speed/100
 const ox=hero.x,oy=hero.y
 const [mxHud,myHud]=hud.move(dx/m,dy/m)
 hero.x=clamp(hero.x+mxHud*dt*speed/W,pad/W,1-pad/W);hero.y=clamp(hero.y+myHud*dt*speed/H,pad/H,1-pad/H)
+if(battleMode)tunnel.step(hud.state,dt)
 let x=hero.x*W,y=hero.y*H
 const pose=gait(hero,tuning[0],dt,speed&&dt?Math.min(1,len(x-ox*W,y-oy*H)/(speed*dt)):0)
 $('maps').style.opacity=y*S<70&&x*S>c.clientWidth-250?'.23':'1'
@@ -1526,7 +1587,7 @@ if(kick){
  g.translate(kick*Math.cos(age*175),kick*Math.sin(age*221+.8))
 }
 g.drawImage(BG,0,0,W,H)
-if(battleMode){rescue.tick(x,y,dt,eh);rescue.waiting()}
+if(battleMode){tunnel.draw();rescue.tick(x,y,dt,eh);rescue.waiting()}
 hud.drops(dt,x,y);if(hud.state.shopping){g.restore();requestAnimationFrame(frame);return}
 let targets=[]
 for(let [i,e] of foes.entries()){
@@ -1643,7 +1704,7 @@ drawHealth(hero.x*W,hero.y*H)
 hud.render(hero.x*W,hero.y*H,dx,dy,m)
 requestAnimationFrame(frame)
 }
-reset();squad.lab();if(['#rescue','#medic','#smith'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#launcher"){hud.mode(true);n=1;loadout[0]=6;arrange()}if(["#blueprint","#plans"].includes(location.hash))hud.blueprintLab();if(location.hash==="#planShop"){hud.mode(true);hud.enterShop(true)}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
+reset();squad.lab();if(location.hash==='#tunnel'){hud.mode(true);hud.state.wave=5;hud.state.shovel=1;party.spawn();party.spawn();hud.updateStats()}if(['#rescue','#medic','#smith'].includes(location.hash)){hud.mode(true);hud.state.wave=5}hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#launcher"){hud.mode(true);n=1;loadout[0]=6;arrange()}if(["#blueprint","#plans"].includes(location.hash))hud.blueprintLab();if(location.hash==="#planShop"){hud.mode(true);hud.enterShop(true)}if(location.hash==="#gear")hud.allocationLab();if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
 </script></html>
 
 
