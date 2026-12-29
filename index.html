@@ -535,7 +535,7 @@ const rescue=(()=>{
   const u=p.x*W,v=p.y*H
   if(len(u-x,v-y)<=options.radius){p.phase='carried';return}
   const hit=foes.some(e=>{
-   if(e.dead)return false
+   if(e.dead>0)return false
    const dx=(e.x*W-u)/(22+(e.type?24:20)*scale)
    const dy=(e.y*H-v)/(28+(e.type?32:28)*scale)
    return dx*dx+dy*dy<=1
@@ -1335,7 +1335,7 @@ if(e.dead>0){
      {angle:Math.sign(e.pushX)*p*.55,up:9*Math.sin(p*PI),squeeze:.16*p,step:0})
    g.restore()
  }
- if(e.dead<=0){e.hit=0;e.power=0;e.hp=e.type?7:5;e.x=[.08,.92,.7,.27,.94,.35][i];e.y=[.3,.66,.14,.85,.26,.11][i];if(len(e.x*W-x,e.y*H-y)<145){e.x=1-e.x;e.y=1-e.y}}
+ if(e.dead<=0){e.dead=0;e.hit=0;e.power=0;e.hp=e.type?7:5;e.x=[.08,.92,.7,.27,.94,.35][i];e.y=[.3,.66,.14,.85,.26,.11][i];if(len(e.x*W-x,e.y*H-y)<145){e.x=1-e.x;e.y=1-e.y}}
  continue
 }
 let u=e.x*W,v=e.y*H,d=len(u-x,v-y)||1
