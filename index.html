@@ -23,7 +23,7 @@ header{position:relative;z-index:4}
 #maps button{font-size:.88em;background:#232932dd;padding:.52em .7em;border:1px solid #ffffff33}
 #maps .on{color:#ffcf82;border-color:#ffcf82;background:#29251e}
 @media(max-width:480px){#maps button{padding:.5em .35em}}
-aside.motion>:not(#switch):not(#motion):not(#hurt):not(#attrs):not(style),#motion[hidden],#hurt[hidden]{display:none}
+aside.motion>:not(#switch):not(#motion):not(#hurt):not(#attrs):not(#members):not(style),#motion[hidden],#hurt[hidden]{display:none}
 #hurt{grid-column:1/-1;display:grid;gap:.55em}
 #hurt button,#switch button{font-size:12px;padding:.45em .15em}
 #hurt label{font-size:12px}#hurt input{height:23px}
@@ -65,9 +65,52 @@ article{overflow:hidden;--u:1}
 .battle #breakMenu:not([hidden]){position:fixed;z-index:20;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media(orientation:portrait){.battle:after{content:'请横屏试玩';position:fixed;bottom:15%;left:50%;transform:translateX(-50%);background:#24211cdd;color:#fedb98;padding:10px;pointer-events:none}}
 </style>
-<header><b><i>★</i> 装备试验场</b><small>游击兄弟　/　P1.7</small><i id="count"></i><button id="ammo" aria-expanded="false"></button><div id="tray" hidden><nav id="choices"></nav><label for="caliber">子弹大小 <output id="caliberO"></output></label><input id="caliber" type="range" min="100" max="400" step="25" value="175"></div><button id="stop">Ⅱ 暂停</button><button id="reset">重置</button><button id="panel">收起设置</button><button id="previewMode">战斗预览</button><button id="full">全屏</button></header>
+<header><b><i>★</i> 装备试验场</b><small>游击兄弟　/　P2.3</small><i id="count"></i><button id="ammo" aria-expanded="false"></button><div id="tray" hidden><nav id="choices"></nav><label for="caliber">子弹大小 <output id="caliberO"></output></label><input id="caliber" type="range" min="100" max="400" step="25" value="175"></div><button id="stop">Ⅱ 暂停</button><button id="reset">重置</button><button id="panel">收起设置</button><button id="previewMode">战斗预览</button><button id="full">全屏</button></header>
 <main><article><canvas></canvas><nav id="maps"></nav><div id="live">自动攻击</div><div id="hint">拖动战场移动 · WASD / 方向键</div></article>
-<aside><nav id="switch"><button class="on" data-short="装备">装备设置</button><button data-short="动画">动画调试</button><button data-short="受伤">受伤测试</button><button data-short="属性">属性调试</button></nav>
+<aside><nav id="switch"><button class="on" data-short="装备">装备设置</button><button data-short="动画">动画调试</button><button data-short="受伤">受伤测试</button><button data-short="属性">属性调试</button><button data-short="成员">成员调试</button></nav>
+<style>
+#members[hidden],#defeat[hidden]{display:none!important}
+aside.motion #members:not([hidden]){grid-column:1/-1;display:block;width:100%;min-width:0;overflow-y:auto;touch-action:pan-y}
+#members{font-size:12px;color:#e3e7e4}
+#members nav{gap:4px;margin:5px 0}
+#members button{font-size:12px;padding:7px 1px;flex:1;white-space:nowrap;min-width:0}
+#members summary{color:#ffc766}
+#members .member{display:block;width:100%;text-align:left;background:#1a262e;border:1px solid #445360;border-radius:6px;margin:4px 0;padding:6px 8px}
+#members .member.on{border-color:#ffc66d;background:#403629;color:#ffde91}
+#members span{float:right;color:#ffdb86}
+#members .bar{display:block;height:4px;border-radius:3px;background:#111b22;margin:4px 0}
+#members .bar i{display:block;height:100%;background:#e45d44}
+#members output{display:block;line-height:1.6;font-size:11px;color:#d3dcdf}
+#members p{margin:4px 0;font-size:11px;color:#b7c8d2}
+#defeat{position:fixed;inset:0;background:#15130ecc;display:grid;place-items:center;z-index:200}
+#defeat div{text-align:center;background:#3c3e30;color:#ffdfa2;padding:22px 40px;border:2px solid #caa161;border-radius:10px}
+#defeat h2{margin:0 0 8px}#defeat button{background:#f0bc60;color:#231f14;margin-top:16px;padding:10px 25px}
+aside:has(#members:not([hidden])){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden}
+aside #switch button{font-size:0}
+aside #switch button:after{font-size:12px;content:attr(data-short)}
+</style>
+<div id="members" hidden>
+<p>同角色数据测试 · 战友暂不参战</p>
+<div id="roster"></div>
+<output id="teamValues"></output>
+<nav><button id="memberHit">受伤 20</button><button id="memberFire">试射</button><button id="memberKit">急救包</button></nav>
+<nav id="capacityTest"></nav>
+<nav><button id="teamBonus">全队生命 +5</button><button id="teamGold">收获 +10</button></nav>
+<nav><button id="teamShop">商店测试</button><button id="teamReset">重置测试</button></nav>
+<p>切换槽数会重配测试武器。商店测试使用主角装备及 125 红星。</p>
+</div>
+<style>
+#roster{position:sticky;top:0;z-index:2;background:#212c36;padding:1px 0}
+#members .member{margin:2px 0;padding:3px 6px;font-size:11px}
+#members .bar{height:3px;margin:2px 0}
+#members output{line-height:1.25}
+#members .member:not(.on) output{display:none}
+#members nav{margin:3px 0}
+#members nav button{padding:5px 0;font-size:11px}
+#members #teamValues{margin:4px 0;color:#f6ce7b}
+@media(max-height:320px){#roster{position:static}}
+</style>
+
 <style>
 aside.motion #attrs:not([hidden]){display:block;grid-column:1/-1}
 #attrs[hidden]{display:none}
@@ -107,7 +150,7 @@ let W,H,S,BG,t=0,last=0,paused=false,n,layout,slot,loadout,arms,foes,fx,shots,sh
 function button(el,txt,fn,on=false){let b=document.createElement('button');b.innerHTML=txt;b.onclick=fn;b.classList.toggle('on',on);el.append(b);return b}
 function refresh(){
 for(let id of ['num','layout','slots'])$(id).replaceChildren()
-for(let k of [1,3,6,12])button($('num'),k,()=>{slot=-1;n=k;hud.state.capacity=k===12?12:6;arrange()},n===k)
+for(let k of [1,3,6,12])button($('num'),k,()=>{slot=-1;n=k;hud.state.capacity=k===1?1:k===12?12:6;arrange()},n===k)
 ;['环形','双环','两侧'].forEach((v,i)=>button($('layout'),v,()=>{layout=i;arrange()},layout===i))
 $('total').textContent=n+' 把'
 for(let i=-1;i<n;i++)button($('slots'),i<0?'全部槽位':i+1,()=>{slot=i;refresh()},slot===i)
@@ -115,7 +158,7 @@ $('count').textContent=slot<0?'全部 · '+n+' 把':'槽位 '+(slot+1)
 let active=slot<0?(loadout.slice(0,n).every(x=>x===loadout[0])?loadout[0]:6):loadout[slot]
 document.querySelectorAll('footer button').forEach((b,i)=>b.classList.toggle('on',i===active))
 }
-function arrange(){arms=Array.from({length:n},(_,i)=>({i,a:0,cd:.08*i,k:0}));shots=[];fx=[];refresh()}
+function arrange(){party.rack(party.leader,loadout.slice(0,n),hud.state.tiers,hud.state.capacity);arms=party.leader.arms;shots=[];fx=[];refresh()}
 function equip(i){loadout=loadout.map((x,j)=>slot<0||j===slot?i===6?j%6:i:x);arrange()}
 names.forEach((v,i)=>button(document.querySelector('footer'),'<img src="'+imgs[i+9].src+'">'+v,()=>equip(i)))
 button(document.querySelector('footer'),'<span>⤨</span>混装',()=>{slot=-1;equip(6)})
@@ -208,7 +251,7 @@ function setRun(on){
  autoRun=on;$('run').classList.toggle('on',on);$('run').textContent=on?'停止试跑':'自动试跑'
 }
 Array.from($('switch').children).forEach((b,i)=>b.onclick=()=>{
- $('motion').hidden=i!==1;$('hurt').hidden=i!==2;document.getElementById("attrs").hidden=i!==3
+ $('motion').hidden=i!==1;$('hurt').hidden=i!==2;document.getElementById("attrs").hidden=i!==3;document.getElementById("members").hidden=i!==4;if(i===4)openMembers()
  const panel=document.querySelector('aside');panel.classList.toggle('motion',!!i);panel.scrollTop=0
  if(i!==2)setRepeat(false)
  for(const tab of $('switch').children)tab.classList.toggle('on',tab===b)
@@ -339,6 +382,78 @@ const CharacterRules=(()=>{
 if(typeof module!=='undefined')module.exports=CharacterRules
 
 
+// One run owns growth and currency. Each instance owns its life, rack and timers.
+function createParty(rules){
+ const roles={soldier:{name:'红军战士',traits:{},capacity:6}}
+ const leader={},members=[],fallen=[],reserve=[]
+ let seq=0
+ function rack(m,ids,grades,capacity){
+  if(![1,6,12].includes(capacity)||ids.length>capacity)throw Error('武器容量错误')
+  m.capacity=capacity
+  m.ids=ids.slice()
+  m.tiers=ids.map((_,i)=>grades[i]??0)
+  m.arms=ids.map((_,i)=>({i,a:0,cd:.08*i,k:0}))
+ }
+ function spawn(main=false,role='soldier'){
+  if(members.length>=3)return
+  const m=main?leader:{},def=roles[role]
+  Object.assign(m,{id:++seq,role,main,traits:{...def.traits},life:main?(m.life||{}):{},stats:null,
+   ready:0,boost:0,lastSteal:-Infinity,regenBank:0,dead:false})
+  Object.assign(m.life,{hp:100,before:100,lag:100,at:-Infinity})
+  rack(m,main?[0,1,2,3,4,5]:[0],main?[0,1]:[],def.capacity)
+  members.push(m)
+  return m
+ }
+ function reset(){
+  members.length=fallen.length=reserve.length=0
+  spawn(true)
+ }
+ reset()
+ function bind(team){
+  for(const k of ['capacity','tiers','stats','ready','boost','regenBank','lastSteal']){
+   Object.defineProperty(team,k,{get:()=>leader[k],set:v=>leader[k]=v,enumerable:true})
+  }
+ }
+ function recalc(team,time){
+  const gear={hp:team.kits*3,speed:-3*team.helmets}
+  team.shared=rules.build(team.adjust,team.growth,gear)
+  for(const m of members){
+   const old=m.stats
+   m.stats=rules.build(team.adjust,team.growth,gear,m.traits)
+   if(old&&m.ready>time)m.ready=time+(m.ready-time)*rules.cooldown(m.stats)/rules.cooldown(old)
+   for(const k of ['hp','lag','before'])m.life[k]=Math.min(m.life[k],m.stats.hp)
+  }
+ }
+ function restore(amount){
+  for(const m of members)if(!m.dead&&m.life.hp>0){
+   m.life.hp=Math.min(m.stats.hp,m.life.hp+amount)
+   m.life.lag=m.life.before=m.life.hp
+  }
+ }
+ function hit(m,amount,time){
+  if(m.dead||amount<=0)return
+  const h=m.life
+  h.at=time;h.before=h.lag;h.hp=Math.max(0,h.hp-amount)
+  if(h.hp)return
+  m.dead=true
+  if(!m.main){
+   m.ids.forEach((id,i)=>reserve.push([id,m.tiers[i]]))
+   rack(m,[],[],m.capacity)
+   members.splice(members.indexOf(m),1);fallen.push(m)
+  }
+ }
+ function tick(m,dt){
+  if(m.dead||!dt)return
+  m.regenBank+=m.stats.regen*dt/5
+  const gain=Math.trunc(m.regenBank)
+  m.life.hp=Math.min(m.stats.hp,Math.max(1,m.life.hp+gain))
+  m.regenBank-=gain
+  if(!m.main)for(const arm of m.arms)arm.cd=Math.max(0,arm.cd-dt)
+ }
+ return {roles,leader,members,fallen,reserve,rack,reset,spawn,bind,recalc,restore,hit,tick}
+}
+const party=createParty(CharacterRules)
+
 const hud=(()=>{
 const main=document.querySelector('main'),ink='#1c1819',cream='#fff1cd'
 const path=(d,f,s=ink,w=3)=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'
@@ -375,9 +490,9 @@ arena.insertAdjacentHTML('beforeend','<div id="redEdge"></div><div id="overlay">
 const set=(id,v)=>{const el=$(id).querySelector('text');if(el.textContent!==String(v))el.textContent=v}
 const icon=new Image()
 icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="-30 -30 60 60"><defs><radialGradient id="shine"><stop stop-color="#ffbf48"/><stop offset="1" stop-color="#ff740000"/></radialGradient></defs>'+dot(0,0,30,'url(#shine)')+star+'</svg>')
-const state={}
+const state={};party.bind(state)
 function reset(){
- Object.assign(state,{pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,xp:0,level:1,wave:1,until:30,ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
+ party.reset();Object.assign(state,{ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,xp:0,level:1,wave:1,until:30,ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
  showGroup(0)
 }
 function mode(on){
@@ -412,14 +527,14 @@ shopFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:no
 shopFrame.hidden=true
 document.body.append(shopFrame)
 function enterShop(test=false){
- if(state.shopping)return
+ if(state.ended||state.shopping)return
  state.shopping=true
  joy=null;keys={}
  if(test)state.coins=125
  const limit=n>6?12:state.capacity||6
  state.capacity=limit
  const weapons=loadout.slice(0,n).map((id,i)=>[id,state.tiers[i]??(id===1?1:0)])
- window.shopApi={state,weapons,limit,hurt,names,attack,updateStats,weights:CharacterRules.weights,leave(){
+ window.shopApi={state,weapons,limit,hurt,restore:party.restore,names,attack,updateStats,weights:CharacterRules.weights,leave(){
    if(!state.shopping)return
    n=weapons.length;slot=-1
    weapons.forEach(([id],i)=>loadout[i]=id)
@@ -428,7 +543,7 @@ function enterShop(test=false){
    arrange();feedback=[];shopFrame.hidden=true;window.focus()
  }}
  shopFrame.hidden=false
- shopFrame.srcdoc="\u003c!doctype html>\u003cmeta charset=utf-8>\u003cstyle>\n*{box-sizing:border-box}body{margin:0;background:linear-gradient(#15150fa6,#16130fc2),url(data:image/png;base64,) center/cover;width:960px;height:480px;display:grid;place-items:center;color:#ffedc6;font:bold 15px \"Microsoft YaHei\"}\nmain{position:relative;width:850px;padding:0 22px 19px;background:linear-gradient(#56573f,#383a2c);border:4px solid #201c17;border-radius:14px;box-shadow:0 7px 0 #17140f,0 12px 32px #0009,inset 0 0 0 3px #b48e57,inset 0 0 0 5px #343122}\ni{position:absolute;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#dfc181 42%,#5f4728 43% 56%,#b38951 57%);box-shadow:0 1px 1px 1px #251d12}\nheader,footer,article,section,button,.coins,.tag,aside{display:flex;align-items:center}\nheader{height:70px;justify-content:space-between}\nh1{font-size:24px;letter-spacing:3px;margin:0;text-shadow:0 2px #1b1912;display:flex;align-items:center;gap:10px}\nh1 span{font: bold 17px Bahnschrift;letter-spacing:0;color:#f3ca79;padding:5px 8px 3px;background:#312e20;border-radius:4px;border:1px solid #9b8352}\naside{position:absolute;left:50%;transform:translateX(-50%);gap:10px;color:#e8d6ad}\naside:before,aside:after{content:\"\";width:28px;height:1px;background:#9c885e}\naside b{background:#25231c;padding:4px 7px 2px;border:1px solid #86724c;border-radius:4px;color:#ffdb89;font: bold 16px Bahnschrift}\n.coins{background:#29271f;border:1px solid #998054;gap:8px;border-radius:5px;padding:3px 12px 3px 6px;font:bold 20px Bahnschrift}\n.star{width:25px;height:25px;filter:drop-shadow(0 2px 0 #241813)}\nsection{gap:12px}\narticle{overflow:hidden;flex:1;position:relative;flex-direction:column;background:#282921;border:3px solid #211d18;border-radius:8px;box-shadow:0 3px #201d17,inset 0 0 0 2px var(--line)}\n.art{display:grid;place-items:center;width:100%;height:126px;background:radial-gradient(ellipse at 50% 60%,#fff4,transparent 60%),repeating-conic-gradient(from 0deg at 50% 58%,#ffffff09 0 10deg,transparent 10deg 21deg),linear-gradient(var(--dark),var(--mid));border:2px solid var(--line);border-radius:5px 5px 0 0;border-bottom:3px solid var(--line)}\n.art svg{margin-top:12px;width:102px;height:100px;filter:drop-shadow(1px 4px 0 #13131144)}\n.tag{position:absolute;top:2px;left:2px;gap:5px;color:#201d18;background:var(--line);padding:3px 14px 4px 7px;font-size:12px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}\nh2{font-size:18px;letter-spacing:2px;margin:10px 0 0}\nstrong{font:bold 36px/43px Bahnschrift;color:var(--light);text-shadow:0 2px #141611}\n.change{border-top:1px dashed #726a4e;padding-top:8px;margin:1px 0 11px;display:flex;justify-content:center;gap:13px;width:82%;font:bold 18px Bahnschrift;color:#c5bca3}\n.change span{color:#fff2cc}.change em{color:#b89d65;font: bold 15px Arial}\nfooter{justify-content:space-between;margin-top:19px}\nbutton{justify-content:center;gap:9px;background:#35362b;color:#e4d1a9;border:2px solid #211d17;box-shadow:inset 0 0 0 1px #a28653,0 2px #211d17;border-radius:6px;width:139px;height:43px;font:bold 15px \"Microsoft YaHei\";letter-spacing:1px}\nbutton:last-child{background:linear-gradient(#ffdb81,#e4a74a);box-shadow:inset 0 0 0 2px #ffdf93,0 2px #211d17;color:#342719;font-size:17px;width:174px}\n.price{border-left:1px solid #9e7335;padding-left:12px;font:bold 19px Bahnschrift;display:flex;align-items:center;gap:4px}\n.price svg{width:22px}\nfooter small{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;color:#d4c9a8;letter-spacing:1px}\n\u003c/style>\n\u003csvg style=\"position:absolute;width:0;height:0\">\u003cdefs>\u003csymbol id=\"star\" viewBox=\"-19 -19 38 38\">\u003cpath d=\"M0-16L5-6 16-5 8 3 10 14 0 9 -10 14 -8 3 -16-5 -5-6Z\" fill=\"#fa4532\" stroke=\"#1c1819\" stroke-width=\"3\"/>\u003cpath d=\"M0-13V0L-12-4H-4Z\" fill=\"#ff9583\"/>\u003c/symbol>\u003c/defs>\u003c/svg>\n\u003cmain>\u003ci style=\"left:7px;top:7px\">\u003c/i>\u003ci style=\"right:7px;top:7px\">\u003c/i>\u003ci style=\"left:7px;bottom:7px\">\u003c/i>\u003ci style=\"right:7px;bottom:7px\">\u003c/i>\n\u003cstyle>\nmain{width:900px;padding:0 21px 16px}\nheader{height:60px}\nheader .coins{margin-left:auto}\nheader h1 span{font: bold 14px \"Microsoft YaHei\";letter-spacing:1px}\nheader button:last-child{width:155px;white-space:nowrap;height:37px;margin-left:14px;font-size:15px}\nsection{gap:10px}\narticle{height:218px;padding-bottom:9px}\n.art{height:83px;flex-shrink:0}\n.art img{width:111px;height:60px;object-fit:contain;filter:drop-shadow(1px 4px #19161255);transform:translate(-5px,6px)}\n.art svg{width:65px;height:65px;margin:5px 0 0}\n.tag{font-size:11px}\n.lock,.lock:last-child{position:absolute;top:6px;right:6px;background:#272821cc;width:36px;height:36px;border:2px solid #251f1a;box-shadow:inset 0 0 0 1px #ffffff52;color:#f9e4bb;padding:0}\n.lock svg{margin:0;width:23px;height:23px;filter:none}\n.lock.keep:last-child{color:#3e2b18;background:#ffce64;box-shadow:inset 0 0 0 1px #ffe6a3}\nh2{margin:6px 0 2px;font-size:17px;letter-spacing:1px}\n.desc{font-size:13px;color:#d7c9a9;font-weight:500;line-height:19px;text-align:center}\n.desc b{color:#a9ddac}.desc em{font-style:normal;color:#ff9481;font-weight:bold}\narticle button.buy:last-child{margin-top:auto;width:89%;height:35px;font-size:15px;color:#fff0c8;background:linear-gradient(#595940,#444532);box-shadow:inset 0 0 0 1px #b89a5d,0 2px #171612}\n.buy .price{border-color:#8f8359;color:#ffda82}\nbutton.buy.locked:last-child{box-shadow:inset 0 0 0 1px #d9ae60}\n.inventory{margin-top:13px;display:flex;gap:10px}\n.rack{display:flex;flex:1;background:#292b23;border:2px solid #211d17;box-shadow:inset 0 0 0 1px #85704a,0 1px #89784f;align-items:center;gap:5px;padding:8px;border-radius:6px}\n.title{width:56px;display:grid;gap:2px;font-size:14px;text-align:center;color:#f4d598}\n.title b{font:bold 14px Bahnschrift;color:#d4c8aa}\n.cell{position:relative;width:52px;height:48px;background:#423f31;border:2px solid #151610;box-shadow:inset 0 0 0 1px #ffffff38;border-radius:5px;display:grid;place-items:center;color:#aa9670;font:bold 21px Bahnschrift}\n.cell img{width:46px;height:39px;object-fit:contain}\n.cell svg{width:36px;height:36px}\n.cell small{position:absolute;bottom:-1px;right:2px;color:#fff2b9;text-shadow:0 1px 3px #000;font-size:14px}\nfooter{margin-top:13px}\nfooter button:last-child{width:203px;gap:17px}\nfooter button span{font-size:14px;border-left:1px solid #937548;padding-left:13px}\nfooter small{font-size:13px;letter-spacing:0}\n\u003c/style>\n\u003cheader>\u003ch1>\u003csvg width=\"32\" height=\"32\" viewBox=\"0 0 32 32\">\u003cg fill=\"#d6ae68\" stroke=\"#282119\" stroke-width=\"2\" stroke-linejoin=\"round\">\u003cpath d=\"M2 8H30V28H2Z\"/>\u003cpath d=\"M2 4H30V12H2ZM6 4H10V28H6ZM22 4H26V28H22Z\"/>\u003c/g>\u003cpath fill=\"#9b3423\" d=\"M16 14L18 17 21 18 19 20 19 24 16 22 13 24 13 20 11 18 14 17Z\"/>\u003c/svg>战地商店\u003cspan>第 3 波结束\u003c/span>\u003c/h1>\u003cdiv class=\"coins\">\u003csvg class=\"star\">\u003cuse href=\"#star\"/>\u003c/svg>125\u003c/div>\u003cbutton>\u003csvg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\">\u003cpath d=\"M17 9A7 7 0 0 0 4 6L2 8M2 3V8H7M3 11A7 7 0 0 0 16 14L18 12M18 17V12H13\" stroke=\"#392716\" stroke-width=\"2.3\" fill=\"none\" stroke-linejoin=\"round\"/>\u003c/svg>刷新\u003cspan class=\"price\">\u003csvg class=\"star\">\u003cuse href=\"#star\"/>\u003c/svg>5\u003c/span>\u003c/button>\u003c/header>\n\u003csection>\u003c/section>\u003cdiv class=\"inventory\">\u003cdiv class=\"rack\" id=\"weapons\">\u003cdiv class=\"title\">武器\u003cb>4 / 6\u003c/b>\u003c/div>\u003c/div>\u003cdiv class=\"rack\" id=\"bag\">\u003cdiv class=\"title\">道具\u003cb>‹　›\u003c/b>\u003c/div>\u003c/div>\u003c/div>\n\u003cfooter>\u003cbutton>\u003csvg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\">\u003cpath stroke=\"#e9d3a2\" stroke-width=\"4\" d=\"M3 18V9M10 18V2M17 18V6\"/>\u003c/svg>角色属性\u003c/button>\u003csmall>锁定商品在刷新和换波后保留\u003c/small>\u003cbutton>出发 ▶\u003cspan>第 4 波\u003c/span>\u003c/button>\u003c/footer>\u003c/main>\n\u003cscript>\nconst sprites=parent.pauseSprites\nconst items=[\n'\u003crect x=\"15\" y=\"6\" width=\"17\" height=\"10\" rx=\"3\" fill=\"#907355\"/>\u003crect x=\"4\" y=\"13\" width=\"40\" height=\"30\" rx=\"5\" fill=\"#dfc99f\"/>\u003cpath fill=\"#ab9071\" stroke=\"none\" d=\"M6 34H42V40H6Z\"/>\u003cpath stroke=\"none\" fill=\"#b82c20\" d=\"M21 17H27V23H33V29H27V35H21V29H15V23H21Z\"/>',\n'\u003cpath fill=\"#718154\" d=\"M7 18L38 13L43 38L11 43Z\"/>\u003cpath fill=\"#acaa77\" d=\"M5 12L38 7L41 21L8 26Z\"/>\u003cpath fill=\"#824928\" d=\"M11 11L16 10L21 41L16 42ZM27 9L32 8L37 39L32 40Z\"/>\u003crect x=\"21\" y=\"20\" width=\"7\" height=\"7\" fill=\"#e8bf67\"/>',\n'\u003cpath fill=\"#b1a57d\" d=\"M15 8H31V16L40 21V37Q29 49 9 39V21L16 16Z\"/>\u003cpath d=\"M10 24H39V36H10Z\" fill=\"#677865\"/>\u003crect x=\"16\" y=\"4\" width=\"15\" height=\"8\" rx=\"2\" fill=\"#70624b\"/>\u003cpath d=\"M14 23L30 40\" stroke=\"#322416\" stroke-width=\"5\"/>',\n'\u003cpath fill=\"#955232\" d=\"M9 7L25 11L22 25Q23 29 39 31L42 39L37 43H8L6 36Z\"/>\u003cpath d=\"M9 15L24 18M8 22L22 25M7 36H41M12 9L10 19\" stroke=\"#39251e\"/>\u003cpath d=\"M15 14L19 15M14 21L18 22\" stroke=\"#e3b57b\"/>']\nconst gearIcons=[\n'\u003cpath fill=\"#d7b563\" d=\"M8 40V15L13 6 18 15V40ZM22 40V13L27 4 32 13V40Z\"/>\u003cpath fill=\"#994331\" d=\"M6 26H35V39H6Z\"/>',\n'\u003crect x=\"4\" y=\"12\" width=\"39\" height=\"28\" rx=\"5\" fill=\"#a46a42\"/>\u003cpath fill=\"#eecb72\" d=\"M16 17H33V34H16ZM23 23H34\"/>',\n'\u003cpath fill=\"#84916a\" d=\"M4 31H44V36H4ZM7 30Q4 7 25 7Q43 8 41 30Z\"/>\u003cpath d=\"M16 15L11 22\" stroke=\"#dace9d\"/>',\n'\u003ccircle cx=\"24\" cy=\"24\" r=\"19\" fill=\"#c39255\"/>\u003ccircle cx=\"24\" cy=\"24\" r=\"14\" fill=\"#e3d2a9\"/>\u003cpath fill=\"#bf422c\" d=\"M31 12L26 27 16 36 21 21Z\"/>',\n'\u003cpath fill=\"#89735b\" d=\"M8 8H38V41H8Z\"/>\u003cpath fill=\"#ebc680\" d=\"M13 6H41V36H13Z\"/>\u003cpath d=\"M18 14H34M18 21H34M18 28H27\"/>',\n'\u003cpath fill=\"#777c66\" d=\"M10 10H38V38H10Z\"/>\u003cpath d=\"M13 10V1M17 17H32M17 23H32M17 29H26\"/>\u003ccircle cx=\"33\" cy=\"30\" r=\"3\" fill=\"#e35234\"/>',\n'\u003cpath fill=\"#cb643a\" d=\"M8 18H39V40H8Z\"/>\u003cpath fill=\"#dbbf85\" d=\"M6 10H41V19H6Z\"/>\u003cpath d=\"M12 26H35M12 32H29\"/>',\n'\u003cpath fill=\"#868e95\" d=\"M6 19L27 6 40 16 19 30Z\"/>\u003cpath fill=\"#6d7277\" d=\"M6 19L19 30V40L6 30ZM19 30L40 16V27L19 40Z\"/>']\n\nconst svg=shape=>'\u003csvg viewBox=\"0 0 48 48\">\u003cg stroke=\"#191817\" stroke-width=\"3\" stroke-linejoin=\"round\" transform=\"rotate(-8 24 24)\">'+shape+'\u003c/g>\u003c/svg>'\nconst gun=i=>'\u003cimg src=\"'+sprites[9+i]+'\">'\nconst palette=[['#535852','#838782','#c7c7b9'],['#263f58','#416d91','#82b9e3'],['#493456','#78598c','#bb95d5'],['#652d27','#a44b39','#ee8368']]\nconst lock=on=>'\u003cbutton class=\"lock '+(on?'keep':'')+'\">\u003csvg viewBox=\"0 0 24 24\">\u003cpath d=\"'+(on?'M6 11V8a6 6 0 0 1 12 0v3':'M6 11V7a5.5 5.5 0 0 1 11 -1')+'\" stroke=\"currentColor\" stroke-linecap=\"round\" fill=\"none\" stroke-width=\"2.6\"/>\u003crect x=\"4\" y=\"10\" width=\"16\" height=\"12\" rx=\"2\" fill=\"currentColor\"/>\u003cpath d=\"M12 15v3\" stroke=\"'+(on?'#ffce64':'#302b24')+'\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>\u003c/svg>\u003c/button>'\n\u003c/script>\u003cstyle>\n#pop:has(.attrGrid){width:460px;bottom:84px;padding:12px 16px;font-size:16px}\n.attrHead{color:#ffd780;font-size:18px;padding-bottom:6px;border-bottom:1px solid #827049}\n.attrGrid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:7px 0}\n.attrGrid>div>div{border-bottom:1px dashed #47473b;line-height:25px}\n.attrFoot{display:flex;align-items:center;justify-content:space-between;font-size:14px}\n#pop .attrFoot button{width:110px}\n\u003c/style>\r\n\r\n\u003cstyle>\nhtml{background:#151510;overflow:hidden}body{position:absolute;left:50%;top:50%}\n#pop{position:absolute;bottom:171px;width:244px;padding:12px;border:2px solid #bd995d;background:#24251e;border-radius:8px;box-shadow:0 5px 20px #000b;line-height:1.75}\n#pop strong{font: bold 16px/1.35 \"Microsoft YaHei\";display:flex;align-items:center;gap:10px;margin-bottom:6px}\n#pop b{float:right;color:#ffda87}\n#pop button{width:100%;height:37px;margin-top:6px;font-size:15px;gap:6px}\n#pop .sell{background:#69372b;color:#ffedc6}\n#pop .merge{background:#efbe60;color:#251d12}\n#pop .cancel{background:#36372d;color:#ddd4b9;box-shadow:none}\n#weapons button.cell{padding:0;cursor:pointer}\n#weapons .active{outline:3px solid #ffdb80}\narticle .buy:disabled{filter:grayscale(1);opacity:.68}\nbutton:enabled{cursor:pointer}\n\u003c/style>\n\u003cdiv id=\"pop\">\u003c/div>\n\u003cscript>\r\nconst $=q=>document.querySelector(q)\r\n\r\nconst grades=['普通','精良','稀有','史诗']\r\nconst red='\u003csvg class=\"star\">\u003cuse href=\"#star\"/>\u003c/svg>'\r\nconst color=q=>'--dark:'+palette[q][0]+';--mid:'+palette[q][1]+';--line:'+palette[q][2]\r\nconst cell=(k,q)=>'\u003cdiv class=\"cell\" style=\"'+color(q)+';background:var(--mid)\">'+gun(k)+'\u003c/div>'\r\nconst {state:s,weapons:bag,limit,hurt,names,leave}=parent.shopApi\nconst pop=$('#pop'),section=$('section'),refresh=$('header button')\nconst price=(k,q)=>[13,26,20,24,27,30][k]+q*16\nconst refund=(k,q)=>Math.round(price(k,q)*.38)\nconst stats=(k,q)=>{const a=parent.shopApi.attack(k,q);return [a.damage,+a.interval.toFixed(3)]}\nconst match=(k,q,skip=-1)=>q\u003c3?bag.findIndex(([a,b],i)=>i!==skip&&a===k&&b===q):-1\nconst gradesList=['普通','精良','稀有','史诗']\nlet fee=5\nconst offers=s.kept.map((v,i)=>v||(!s.rolled?[[1,1],[6,0],[4,2],[7,1]][i]:roll(i)))\ns.rolled=true\nfunction roll(i){\n const k=i%2?6+Math.floor(Math.random()*2):Math.floor(Math.random()*6)\n const weights=parent.shopApi.weights(s.stats,[55,30,s.wave>=3?12:0,s.wave>=6?3:0])\n let roll=Math.random(),q=0\n while(q\u003c3 && (roll-=weights[q])>=0)q++\n return [k,k>=6?k-6:q]\n}\nfunction info(k,q){\n if(k===6)return ['急救包',svg(items[0]),'+3 最大生命','恢复 5 点生命',18]\n if(k===7)return ['军用钢盔',svg(gearIcons[2]),'受到伤害 −1','移动速度 −3%',22]\n const [d,r]=stats(k,q)\n return [names[k],gun(k),'伤害 '+d+'　间隔 '+r+' 秒',['单发','远程','扇形挥砍','范围爆炸','快速射击','持续射击'][k],price(k,q)]\n}\nfunction render(){\n pop.hidden=true;pop.replaceChildren()\n $('.coins').innerHTML=red+s.coins\n $('h1 span').textContent='第 '+s.wave+' 波结束'\n $('footer button:last-child span').textContent='第 '+(s.wave+1)+' 波'\n refresh.querySelector('.price').innerHTML=red+fee\n refresh.disabled=s.coins\u003cfee||s.kept.every(Boolean)\n section.replaceChildren()\n offers.forEach(([k,q,sold],i)=>{\n  const [name,icon,d1,d2,cost]=info(k,q)\n  const full=k\u003c6&&bag.length>=limit\n  const j=full?match(k,q):-1\n  const blocked=full&&j\u003c0\n  const card=document.createElement('article')\n  card.style.cssText=color(q)\n  card.innerHTML='\u003cdiv class=\"art\">'+icon+'\u003cdiv class=\"tag\">'+gradesList[q]+'\u003c/div>'+lock(!!s.kept[i])+'\u003c/div>\u003ch2>'+name+'\u003c/h2>\u003cdiv class=\"desc\">'+d1+'\u003cbr>\u003cb>'+d2+'\u003c/b>\u003c/div>\u003cbutton class=\"buy\">'+(blocked?'武器槽已满':(full?'购买并合成':'购买')+' \u003cspan class=\"price\">'+red+cost+'\u003c/span>')+'\u003c/button>'\n  if(sold){card.style.visibility='hidden';card.inert=true}\n  section.append(card)\n  const buy=card.querySelector('.buy'),pin=card.querySelector('.lock')\n  pin.disabled=!!sold\n  pin.onclick=()=>{s.kept[i]=s.kept[i]?null:[k,q];render()}\n  buy.disabled=!!sold||blocked||s.coins\u003ccost\n  buy.onclick=()=>{\n   if(buy.disabled||!card.isConnected)return\n   if(k\u003c6){\n    if(full)bag[j][1]++\n    else bag.push([k,q])\n   }else if(k===6){\n    s.kits++;parent.shopApi.updateStats();hurt.hp=Math.min(s.stats.hp,hurt.hp+5);hurt.lag=hurt.before=hurt.hp\n   }else {s.helmets++;parent.shopApi.updateStats()}\n   s.coins-=cost;offers[i][2]=true;s.kept[i]=null;render()\n  }\n })\n const rack=$('#weapons')\n rack.innerHTML='\u003cdiv class=\"title\">武器\u003cb>'+bag.length+' / '+limit+'\u003c/b>\u003c/div>'\n for(let i=0;i\u003climit;i++){\n  const el=document.createElement(bag[i]?'button':'div')\n  el.className='cell'\n  if(bag[i]){\n   el.style.background=palette[bag[i][1]][1];el.innerHTML=gun(bag[i][0]);el.onclick=()=>detail(i)\n  }else el.textContent='+'\n  rack.append(el)\n }\n $('#bag').innerHTML='\u003cdiv class=\"title\">道具\u003c/div>'+[s.kits,s.helmets].map((v,i)=>v?'\u003cdiv class=\"cell\">'+info(6+i,i)[1]+'\u003csmall>×'+v+'\u003c/small>\u003c/div>':'').join('')\n}\nfunction detail(i){\n document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'))\n const el=$('#weapons').children[i+1], [k,q]=bag[i],j=match(k,q,i),[d,r]=stats(k,q)\n el.classList.add('active')\n pop.hidden=false\n pop.style.left=Math.max(35,(el.getBoundingClientRect().left-document.body.getBoundingClientRect().left)*960/document.body.getBoundingClientRect().width-96)+'px'\n pop.innerHTML='\u003cstrong>'+cell(k,q)+'\u003cspan>'+names[k]+'\u003cbr>'+gradesList[q]+'\u003c/span>\u003c/strong>单次伤害\u003cb>'+d+'\u003c/b>\u003cbr>攻击间隔\u003cb>'+r+' 秒\u003c/b>'+(j>=0?'\u003cbutton class=\"merge\">合成 · '+gradesList[q+1]+'\u003c/button>':'')+'\u003cbutton class=\"sell\">回收　+'+refund(k,q)+red+'\u003c/button>\u003cbutton class=\"cancel\">取消\u003c/button>'\n if(j>=0)$('.merge').onclick=()=>{bag[i][1]++;bag.splice(j,1);render()}\n $('.sell').onclick=()=>{s.coins+=refund(k,q);bag.splice(i,1);render()}\n $('.cancel').onclick=render\n}\nrefresh.onclick=()=>{\n if(refresh.disabled)return\n s.coins-=fee;fee+=2\n offers.forEach((v,i)=>{if(!s.kept[i])offers[i]=roll(i)})\n render()\n}\n$('footer button:last-child').onclick=leave\n$('footer button').onclick=()=>{\n pop.style.left='55px';pop.hidden=false\n const all=parent.characterStats();all[0].push(...all[2].slice(0,2));all[1].push(all[2][2]);const panels=all.slice(0,2).map(group=>'\u003cdiv>'+group.map(([key,val])=>'\u003cdiv>'+key+'\u003cb>'+val+'\u003c/b>\u003c/div>').join('')+'\u003c/div>').join('')\n pop.innerHTML='\u003cdiv class=\"attrHead\">角色属性　Lv. '+s.level+'\u003cb>生命 '+hurt.hp+' / '+s.stats.hp+'\u003c/b>\u003c/div>\u003cdiv class=\"attrGrid\">'+panels+'\u003c/div>\u003cdiv class=\"attrFoot\">受伤减免　'+s.helmets+'　　\u003cbutton class=\"cancel\">关闭\u003c/button>\u003c/div>'\n $('.cancel').onclick=render\n}\ndocument.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('#pop,#weapons,footer'))render()})\nfunction fit(){document.body.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/960,innerHeight/480)+')'}\nwindow.onresize=fit;fit();render()\r\n\r\n\r\n\r\n\u003c/script>\u003cstyle>html,body{overflow:hidden;background:#211f18}#weapons{overflow-x:auto;max-width:436px;scrollbar-width:none}#weapons button.cell{width:52px;box-shadow:inset 0 0 0 1px #ffffff38}#weapons>*{flex-shrink:0}button:disabled{opacity:.55}body{touch-action:manipulation;user-select:none}\u003c/style>"
+ shopFrame.srcdoc="\u003c!doctype html>\u003cmeta charset=utf-8>\u003cstyle>\n*{box-sizing:border-box}body{margin:0;background:linear-gradient(#15150fa6,#16130fc2),url(data:image/png;base64,) center/cover;width:960px;height:480px;display:grid;place-items:center;color:#ffedc6;font:bold 15px \"Microsoft YaHei\"}\nmain{position:relative;width:850px;padding:0 22px 19px;background:linear-gradient(#56573f,#383a2c);border:4px solid #201c17;border-radius:14px;box-shadow:0 7px 0 #17140f,0 12px 32px #0009,inset 0 0 0 3px #b48e57,inset 0 0 0 5px #343122}\ni{position:absolute;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#dfc181 42%,#5f4728 43% 56%,#b38951 57%);box-shadow:0 1px 1px 1px #251d12}\nheader,footer,article,section,button,.coins,.tag,aside{display:flex;align-items:center}\nheader{height:70px;justify-content:space-between}\nh1{font-size:24px;letter-spacing:3px;margin:0;text-shadow:0 2px #1b1912;display:flex;align-items:center;gap:10px}\nh1 span{font: bold 17px Bahnschrift;letter-spacing:0;color:#f3ca79;padding:5px 8px 3px;background:#312e20;border-radius:4px;border:1px solid #9b8352}\naside{position:absolute;left:50%;transform:translateX(-50%);gap:10px;color:#e8d6ad}\naside:before,aside:after{content:\"\";width:28px;height:1px;background:#9c885e}\naside b{background:#25231c;padding:4px 7px 2px;border:1px solid #86724c;border-radius:4px;color:#ffdb89;font: bold 16px Bahnschrift}\n.coins{background:#29271f;border:1px solid #998054;gap:8px;border-radius:5px;padding:3px 12px 3px 6px;font:bold 20px Bahnschrift}\n.star{width:25px;height:25px;filter:drop-shadow(0 2px 0 #241813)}\nsection{gap:12px}\narticle{overflow:hidden;flex:1;position:relative;flex-direction:column;background:#282921;border:3px solid #211d18;border-radius:8px;box-shadow:0 3px #201d17,inset 0 0 0 2px var(--line)}\n.art{display:grid;place-items:center;width:100%;height:126px;background:radial-gradient(ellipse at 50% 60%,#fff4,transparent 60%),repeating-conic-gradient(from 0deg at 50% 58%,#ffffff09 0 10deg,transparent 10deg 21deg),linear-gradient(var(--dark),var(--mid));border:2px solid var(--line);border-radius:5px 5px 0 0;border-bottom:3px solid var(--line)}\n.art svg{margin-top:12px;width:102px;height:100px;filter:drop-shadow(1px 4px 0 #13131144)}\n.tag{position:absolute;top:2px;left:2px;gap:5px;color:#201d18;background:var(--line);padding:3px 14px 4px 7px;font-size:12px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}\nh2{font-size:18px;letter-spacing:2px;margin:10px 0 0}\nstrong{font:bold 36px/43px Bahnschrift;color:var(--light);text-shadow:0 2px #141611}\n.change{border-top:1px dashed #726a4e;padding-top:8px;margin:1px 0 11px;display:flex;justify-content:center;gap:13px;width:82%;font:bold 18px Bahnschrift;color:#c5bca3}\n.change span{color:#fff2cc}.change em{color:#b89d65;font: bold 15px Arial}\nfooter{justify-content:space-between;margin-top:19px}\nbutton{justify-content:center;gap:9px;background:#35362b;color:#e4d1a9;border:2px solid #211d17;box-shadow:inset 0 0 0 1px #a28653,0 2px #211d17;border-radius:6px;width:139px;height:43px;font:bold 15px \"Microsoft YaHei\";letter-spacing:1px}\nbutton:last-child{background:linear-gradient(#ffdb81,#e4a74a);box-shadow:inset 0 0 0 2px #ffdf93,0 2px #211d17;color:#342719;font-size:17px;width:174px}\n.price{border-left:1px solid #9e7335;padding-left:12px;font:bold 19px Bahnschrift;display:flex;align-items:center;gap:4px}\n.price svg{width:22px}\nfooter small{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;color:#d4c9a8;letter-spacing:1px}\n\u003c/style>\n\u003csvg style=\"position:absolute;width:0;height:0\">\u003cdefs>\u003csymbol id=\"star\" viewBox=\"-19 -19 38 38\">\u003cpath d=\"M0-16L5-6 16-5 8 3 10 14 0 9 -10 14 -8 3 -16-5 -5-6Z\" fill=\"#fa4532\" stroke=\"#1c1819\" stroke-width=\"3\"/>\u003cpath d=\"M0-13V0L-12-4H-4Z\" fill=\"#ff9583\"/>\u003c/symbol>\u003c/defs>\u003c/svg>\n\u003cmain>\u003ci style=\"left:7px;top:7px\">\u003c/i>\u003ci style=\"right:7px;top:7px\">\u003c/i>\u003ci style=\"left:7px;bottom:7px\">\u003c/i>\u003ci style=\"right:7px;bottom:7px\">\u003c/i>\n\u003cstyle>\nmain{width:900px;padding:0 21px 16px}\nheader{height:60px}\nheader .coins{margin-left:auto}\nheader h1 span{font: bold 14px \"Microsoft YaHei\";letter-spacing:1px}\nheader button:last-child{width:155px;white-space:nowrap;height:37px;margin-left:14px;font-size:15px}\nsection{gap:10px}\narticle{height:218px;padding-bottom:9px}\n.art{height:83px;flex-shrink:0}\n.art img{width:111px;height:60px;object-fit:contain;filter:drop-shadow(1px 4px #19161255);transform:translate(-5px,6px)}\n.art svg{width:65px;height:65px;margin:5px 0 0}\n.tag{font-size:11px}\n.lock,.lock:last-child{position:absolute;top:6px;right:6px;background:#272821cc;width:36px;height:36px;border:2px solid #251f1a;box-shadow:inset 0 0 0 1px #ffffff52;color:#f9e4bb;padding:0}\n.lock svg{margin:0;width:23px;height:23px;filter:none}\n.lock.keep:last-child{color:#3e2b18;background:#ffce64;box-shadow:inset 0 0 0 1px #ffe6a3}\nh2{margin:6px 0 2px;font-size:17px;letter-spacing:1px}\n.desc{font-size:13px;color:#d7c9a9;font-weight:500;line-height:19px;text-align:center}\n.desc b{color:#a9ddac}.desc em{font-style:normal;color:#ff9481;font-weight:bold}\narticle button.buy:last-child{margin-top:auto;width:89%;height:35px;font-size:15px;color:#fff0c8;background:linear-gradient(#595940,#444532);box-shadow:inset 0 0 0 1px #b89a5d,0 2px #171612}\n.buy .price{border-color:#8f8359;color:#ffda82}\nbutton.buy.locked:last-child{box-shadow:inset 0 0 0 1px #d9ae60}\n.inventory{margin-top:13px;display:flex;gap:10px}\n.rack{display:flex;flex:1;background:#292b23;border:2px solid #211d17;box-shadow:inset 0 0 0 1px #85704a,0 1px #89784f;align-items:center;gap:5px;padding:8px;border-radius:6px}\n.title{width:56px;display:grid;gap:2px;font-size:14px;text-align:center;color:#f4d598}\n.title b{font:bold 14px Bahnschrift;color:#d4c8aa}\n.cell{position:relative;width:52px;height:48px;background:#423f31;border:2px solid #151610;box-shadow:inset 0 0 0 1px #ffffff38;border-radius:5px;display:grid;place-items:center;color:#aa9670;font:bold 21px Bahnschrift}\n.cell img{width:46px;height:39px;object-fit:contain}\n.cell svg{width:36px;height:36px}\n.cell small{position:absolute;bottom:-1px;right:2px;color:#fff2b9;text-shadow:0 1px 3px #000;font-size:14px}\nfooter{margin-top:13px}\nfooter button:last-child{width:203px;gap:17px}\nfooter button span{font-size:14px;border-left:1px solid #937548;padding-left:13px}\nfooter small{font-size:13px;letter-spacing:0}\n\u003c/style>\n\u003cheader>\u003ch1>\u003csvg width=\"32\" height=\"32\" viewBox=\"0 0 32 32\">\u003cg fill=\"#d6ae68\" stroke=\"#282119\" stroke-width=\"2\" stroke-linejoin=\"round\">\u003cpath d=\"M2 8H30V28H2Z\"/>\u003cpath d=\"M2 4H30V12H2ZM6 4H10V28H6ZM22 4H26V28H22Z\"/>\u003c/g>\u003cpath fill=\"#9b3423\" d=\"M16 14L18 17 21 18 19 20 19 24 16 22 13 24 13 20 11 18 14 17Z\"/>\u003c/svg>战地商店\u003cspan>第 3 波结束\u003c/span>\u003c/h1>\u003cdiv class=\"coins\">\u003csvg class=\"star\">\u003cuse href=\"#star\"/>\u003c/svg>125\u003c/div>\u003cbutton>\u003csvg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\">\u003cpath d=\"M17 9A7 7 0 0 0 4 6L2 8M2 3V8H7M3 11A7 7 0 0 0 16 14L18 12M18 17V12H13\" stroke=\"#392716\" stroke-width=\"2.3\" fill=\"none\" stroke-linejoin=\"round\"/>\u003c/svg>刷新\u003cspan class=\"price\">\u003csvg class=\"star\">\u003cuse href=\"#star\"/>\u003c/svg>5\u003c/span>\u003c/button>\u003c/header>\n\u003csection>\u003c/section>\u003cdiv class=\"inventory\">\u003cdiv class=\"rack\" id=\"weapons\">\u003cdiv class=\"title\">武器\u003cb>4 / 6\u003c/b>\u003c/div>\u003c/div>\u003cdiv class=\"rack\" id=\"bag\">\u003cdiv class=\"title\">道具\u003cb>‹　›\u003c/b>\u003c/div>\u003c/div>\u003c/div>\n\u003cfooter>\u003cbutton>\u003csvg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\">\u003cpath stroke=\"#e9d3a2\" stroke-width=\"4\" d=\"M3 18V9M10 18V2M17 18V6\"/>\u003c/svg>角色属性\u003c/button>\u003csmall>锁定商品在刷新和换波后保留\u003c/small>\u003cbutton>出发 ▶\u003cspan>第 4 波\u003c/span>\u003c/button>\u003c/footer>\u003c/main>\n\u003cscript>\nconst sprites=parent.pauseSprites\nconst items=[\n'\u003crect x=\"15\" y=\"6\" width=\"17\" height=\"10\" rx=\"3\" fill=\"#907355\"/>\u003crect x=\"4\" y=\"13\" width=\"40\" height=\"30\" rx=\"5\" fill=\"#dfc99f\"/>\u003cpath fill=\"#ab9071\" stroke=\"none\" d=\"M6 34H42V40H6Z\"/>\u003cpath stroke=\"none\" fill=\"#b82c20\" d=\"M21 17H27V23H33V29H27V35H21V29H15V23H21Z\"/>',\n'\u003cpath fill=\"#718154\" d=\"M7 18L38 13L43 38L11 43Z\"/>\u003cpath fill=\"#acaa77\" d=\"M5 12L38 7L41 21L8 26Z\"/>\u003cpath fill=\"#824928\" d=\"M11 11L16 10L21 41L16 42ZM27 9L32 8L37 39L32 40Z\"/>\u003crect x=\"21\" y=\"20\" width=\"7\" height=\"7\" fill=\"#e8bf67\"/>',\n'\u003cpath fill=\"#b1a57d\" d=\"M15 8H31V16L40 21V37Q29 49 9 39V21L16 16Z\"/>\u003cpath d=\"M10 24H39V36H10Z\" fill=\"#677865\"/>\u003crect x=\"16\" y=\"4\" width=\"15\" height=\"8\" rx=\"2\" fill=\"#70624b\"/>\u003cpath d=\"M14 23L30 40\" stroke=\"#322416\" stroke-width=\"5\"/>',\n'\u003cpath fill=\"#955232\" d=\"M9 7L25 11L22 25Q23 29 39 31L42 39L37 43H8L6 36Z\"/>\u003cpath d=\"M9 15L24 18M8 22L22 25M7 36H41M12 9L10 19\" stroke=\"#39251e\"/>\u003cpath d=\"M15 14L19 15M14 21L18 22\" stroke=\"#e3b57b\"/>']\nconst gearIcons=[\n'\u003cpath fill=\"#d7b563\" d=\"M8 40V15L13 6 18 15V40ZM22 40V13L27 4 32 13V40Z\"/>\u003cpath fill=\"#994331\" d=\"M6 26H35V39H6Z\"/>',\n'\u003crect x=\"4\" y=\"12\" width=\"39\" height=\"28\" rx=\"5\" fill=\"#a46a42\"/>\u003cpath fill=\"#eecb72\" d=\"M16 17H33V34H16ZM23 23H34\"/>',\n'\u003cpath fill=\"#84916a\" d=\"M4 31H44V36H4ZM7 30Q4 7 25 7Q43 8 41 30Z\"/>\u003cpath d=\"M16 15L11 22\" stroke=\"#dace9d\"/>',\n'\u003ccircle cx=\"24\" cy=\"24\" r=\"19\" fill=\"#c39255\"/>\u003ccircle cx=\"24\" cy=\"24\" r=\"14\" fill=\"#e3d2a9\"/>\u003cpath fill=\"#bf422c\" d=\"M31 12L26 27 16 36 21 21Z\"/>',\n'\u003cpath fill=\"#89735b\" d=\"M8 8H38V41H8Z\"/>\u003cpath fill=\"#ebc680\" d=\"M13 6H41V36H13Z\"/>\u003cpath d=\"M18 14H34M18 21H34M18 28H27\"/>',\n'\u003cpath fill=\"#777c66\" d=\"M10 10H38V38H10Z\"/>\u003cpath d=\"M13 10V1M17 17H32M17 23H32M17 29H26\"/>\u003ccircle cx=\"33\" cy=\"30\" r=\"3\" fill=\"#e35234\"/>',\n'\u003cpath fill=\"#cb643a\" d=\"M8 18H39V40H8Z\"/>\u003cpath fill=\"#dbbf85\" d=\"M6 10H41V19H6Z\"/>\u003cpath d=\"M12 26H35M12 32H29\"/>',\n'\u003cpath fill=\"#868e95\" d=\"M6 19L27 6 40 16 19 30Z\"/>\u003cpath fill=\"#6d7277\" d=\"M6 19L19 30V40L6 30ZM19 30L40 16V27L19 40Z\"/>']\n\nconst svg=shape=>'\u003csvg viewBox=\"0 0 48 48\">\u003cg stroke=\"#191817\" stroke-width=\"3\" stroke-linejoin=\"round\" transform=\"rotate(-8 24 24)\">'+shape+'\u003c/g>\u003c/svg>'\nconst gun=i=>'\u003cimg src=\"'+sprites[9+i]+'\">'\nconst palette=[['#535852','#838782','#c7c7b9'],['#263f58','#416d91','#82b9e3'],['#493456','#78598c','#bb95d5'],['#652d27','#a44b39','#ee8368']]\nconst lock=on=>'\u003cbutton class=\"lock '+(on?'keep':'')+'\">\u003csvg viewBox=\"0 0 24 24\">\u003cpath d=\"'+(on?'M6 11V8a6 6 0 0 1 12 0v3':'M6 11V7a5.5 5.5 0 0 1 11 -1')+'\" stroke=\"currentColor\" stroke-linecap=\"round\" fill=\"none\" stroke-width=\"2.6\"/>\u003crect x=\"4\" y=\"10\" width=\"16\" height=\"12\" rx=\"2\" fill=\"currentColor\"/>\u003cpath d=\"M12 15v3\" stroke=\"'+(on?'#ffce64':'#302b24')+'\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>\u003c/svg>\u003c/button>'\n\u003c/script>\u003cstyle>\n#pop:has(.attrGrid){width:460px;bottom:84px;padding:12px 16px;font-size:16px}\n.attrHead{color:#ffd780;font-size:18px;padding-bottom:6px;border-bottom:1px solid #827049}\n.attrGrid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:7px 0}\n.attrGrid>div>div{border-bottom:1px dashed #47473b;line-height:25px}\n.attrFoot{display:flex;align-items:center;justify-content:space-between;font-size:14px}\n#pop .attrFoot button{width:110px}\n\u003c/style>\r\n\r\n\u003cstyle>\nhtml{background:#151510;overflow:hidden}body{position:absolute;left:50%;top:50%}\n#pop{position:absolute;bottom:171px;width:244px;padding:12px;border:2px solid #bd995d;background:#24251e;border-radius:8px;box-shadow:0 5px 20px #000b;line-height:1.75}\n#pop strong{font: bold 16px/1.35 \"Microsoft YaHei\";display:flex;align-items:center;gap:10px;margin-bottom:6px}\n#pop b{float:right;color:#ffda87}\n#pop button{width:100%;height:37px;margin-top:6px;font-size:15px;gap:6px}\n#pop .sell{background:#69372b;color:#ffedc6}\n#pop .merge{background:#efbe60;color:#251d12}\n#pop .cancel{background:#36372d;color:#ddd4b9;box-shadow:none}\n#weapons button.cell{padding:0;cursor:pointer}\n#weapons .active{outline:3px solid #ffdb80}\narticle .buy:disabled{filter:grayscale(1);opacity:.68}\nbutton:enabled{cursor:pointer}\n\u003c/style>\n\u003cdiv id=\"pop\">\u003c/div>\n\u003cscript>\r\nconst $=q=>document.querySelector(q)\r\n\r\nconst grades=['普通','精良','稀有','史诗']\r\nconst red='\u003csvg class=\"star\">\u003cuse href=\"#star\"/>\u003c/svg>'\r\nconst color=q=>'--dark:'+palette[q][0]+';--mid:'+palette[q][1]+';--line:'+palette[q][2]\r\nconst cell=(k,q)=>'\u003cdiv class=\"cell\" style=\"'+color(q)+';background:var(--mid)\">'+gun(k)+'\u003c/div>'\r\nconst {state:s,weapons:bag,limit,hurt,names,leave}=parent.shopApi\nconst pop=$('#pop'),section=$('section'),refresh=$('header button')\nconst price=(k,q)=>[13,26,20,24,27,30][k]+q*16\nconst refund=(k,q)=>Math.round(price(k,q)*.38)\nconst stats=(k,q)=>{const a=parent.shopApi.attack(k,q);return [a.damage,+a.interval.toFixed(3)]}\nconst match=(k,q,skip=-1)=>q\u003c3?bag.findIndex(([a,b],i)=>i!==skip&&a===k&&b===q):-1\nconst gradesList=['普通','精良','稀有','史诗']\nlet fee=5\nconst offers=s.kept.map((v,i)=>v||(!s.rolled?[[1,1],[6,0],[4,2],[7,1]][i]:roll(i)))\ns.rolled=true\nfunction roll(i){\n const k=i%2?6+Math.floor(Math.random()*2):Math.floor(Math.random()*6)\n const weights=parent.shopApi.weights(s.shared,[55,30,s.wave>=3?12:0,s.wave>=6?3:0])\n let roll=Math.random(),q=0\n while(q\u003c3 && (roll-=weights[q])>=0)q++\n return [k,k>=6?k-6:q]\n}\nfunction info(k,q){\n if(k===6)return ['急救包',svg(items[0]),'+3 最大生命','恢复 5 点生命',18]\n if(k===7)return ['军用钢盔',svg(gearIcons[2]),'受到伤害 −1','移动速度 −3%',22]\n const [d,r]=stats(k,q)\n return [names[k],gun(k),'伤害 '+d+'　间隔 '+r+' 秒',['单发','远程','扇形挥砍','范围爆炸','快速射击','持续射击'][k],price(k,q)]\n}\nfunction render(){\n pop.hidden=true;pop.replaceChildren()\n $('.coins').innerHTML=red+s.coins\n $('h1 span').textContent='第 '+s.wave+' 波结束'\n $('footer button:last-child span').textContent='第 '+(s.wave+1)+' 波'\n refresh.querySelector('.price').innerHTML=red+fee\n refresh.disabled=s.coins\u003cfee||s.kept.every(Boolean)\n section.replaceChildren()\n offers.forEach(([k,q,sold],i)=>{\n  const [name,icon,d1,d2,cost]=info(k,q)\n  const full=k\u003c6&&bag.length>=limit\n  const j=full?match(k,q):-1\n  const blocked=full&&j\u003c0\n  const card=document.createElement('article')\n  card.style.cssText=color(q)\n  card.innerHTML='\u003cdiv class=\"art\">'+icon+'\u003cdiv class=\"tag\">'+gradesList[q]+'\u003c/div>'+lock(!!s.kept[i])+'\u003c/div>\u003ch2>'+name+'\u003c/h2>\u003cdiv class=\"desc\">'+d1+'\u003cbr>\u003cb>'+d2+'\u003c/b>\u003c/div>\u003cbutton class=\"buy\">'+(blocked?'武器槽已满':(full?'购买并合成':'购买')+' \u003cspan class=\"price\">'+red+cost+'\u003c/span>')+'\u003c/button>'\n  if(sold){card.style.visibility='hidden';card.inert=true}\n  section.append(card)\n  const buy=card.querySelector('.buy'),pin=card.querySelector('.lock')\n  pin.disabled=!!sold\n  pin.onclick=()=>{s.kept[i]=s.kept[i]?null:[k,q];render()}\n  buy.disabled=!!sold||blocked||s.coins\u003ccost\n  buy.onclick=()=>{\n   if(buy.disabled||!card.isConnected)return\n   if(k\u003c6){\n    if(full)bag[j][1]++\n    else bag.push([k,q])\n   }else if(k===6){\n    s.kits++;parent.shopApi.updateStats();parent.shopApi.restore(5)\n   }else {s.helmets++;parent.shopApi.updateStats()}\n   s.coins-=cost;offers[i][2]=true;s.kept[i]=null;render()\n  }\n })\n const rack=$('#weapons')\n rack.innerHTML='\u003cdiv class=\"title\">武器\u003cb>'+bag.length+' / '+limit+'\u003c/b>\u003c/div>'\n for(let i=0;i\u003climit;i++){\n  const el=document.createElement(bag[i]?'button':'div')\n  el.className='cell'\n  if(bag[i]){\n   el.style.background=palette[bag[i][1]][1];el.innerHTML=gun(bag[i][0]);el.onclick=()=>detail(i)\n  }else el.textContent='+'\n  rack.append(el)\n }\n $('#bag').innerHTML='\u003cdiv class=\"title\">道具\u003c/div>'+[s.kits,s.helmets].map((v,i)=>v?'\u003cdiv class=\"cell\">'+info(6+i,i)[1]+'\u003csmall>×'+v+'\u003c/small>\u003c/div>':'').join('')\n}\nfunction detail(i){\n document.querySelectorAll('.active').forEach(el=>el.classList.remove('active'))\n const el=$('#weapons').children[i+1], [k,q]=bag[i],j=match(k,q,i),[d,r]=stats(k,q)\n el.classList.add('active')\n pop.hidden=false\n pop.style.left=Math.max(35,(el.getBoundingClientRect().left-document.body.getBoundingClientRect().left)*960/document.body.getBoundingClientRect().width-96)+'px'\n pop.innerHTML='\u003cstrong>'+cell(k,q)+'\u003cspan>'+names[k]+'\u003cbr>'+gradesList[q]+'\u003c/span>\u003c/strong>单次伤害\u003cb>'+d+'\u003c/b>\u003cbr>攻击间隔\u003cb>'+r+' 秒\u003c/b>'+(j>=0?'\u003cbutton class=\"merge\">合成 · '+gradesList[q+1]+'\u003c/button>':'')+'\u003cbutton class=\"sell\">回收　+'+refund(k,q)+red+'\u003c/button>\u003cbutton class=\"cancel\">取消\u003c/button>'\n if(j>=0)$('.merge').onclick=()=>{bag[i][1]++;bag.splice(j,1);render()}\n $('.sell').onclick=()=>{s.coins+=refund(k,q);bag.splice(i,1);render()}\n $('.cancel').onclick=render\n}\nrefresh.onclick=()=>{\n if(refresh.disabled)return\n s.coins-=fee;fee+=2\n offers.forEach((v,i)=>{if(!s.kept[i])offers[i]=roll(i)})\n render()\n}\n$('footer button:last-child').onclick=leave\n$('footer button').onclick=()=>{\n pop.style.left='55px';pop.hidden=false\n const all=parent.characterStats();all[0].push(...all[2].slice(0,2));all[1].push(all[2][2]);const panels=all.slice(0,2).map(group=>'\u003cdiv>'+group.map(([key,val])=>'\u003cdiv>'+key+'\u003cb>'+val+'\u003c/b>\u003c/div>').join('')+'\u003c/div>').join('')\n pop.innerHTML='\u003cdiv class=\"attrHead\">角色属性　Lv. '+s.level+'\u003cb>生命 '+hurt.hp+' / '+s.stats.hp+'\u003c/b>\u003c/div>\u003cdiv class=\"attrGrid\">'+panels+'\u003c/div>\u003cdiv class=\"attrFoot\">受伤减免　'+s.helmets+'　　\u003cbutton class=\"cancel\">关闭\u003c/button>\u003c/div>'\n $('.cancel').onclick=render\n}\ndocument.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('#pop,#weapons,footer'))render()})\nfunction fit(){document.body.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/960,innerHeight/480)+')'}\nwindow.onresize=fit;fit();render()\n\n\n\n\u003c/script>\u003cstyle>html,body{overflow:hidden;background:#211f18}#weapons{overflow-x:auto;max-width:436px;scrollbar-width:none}#weapons button.cell{width:52px;box-shadow:inset 0 0 0 1px #ffffff38}#weapons>*{flex-shrink:0}button:disabled{opacity:.55}body{touch-action:manipulation;user-select:none}\u003c/style>"
 }
 
 
@@ -449,24 +564,17 @@ function displayStat(key,s=state.stats){
 }
 window.characterStats=()=>statGroups.map(group=>group.map(([name,k])=>[name,displayStat(k)]))
 function updateStats(){
- const old=state.stats
- state.stats=R.build(state.adjust,state.growth,{hp:3*state.kits,speed:-3*state.helmets})
- if(old&&state.ready>t)state.ready=t+(state.ready-t)*R.cooldown(state.stats)/R.cooldown(old)
- if(old){
-  hurt.hp=Math.min(hurt.hp,state.stats.hp)
-  hurt.lag=Math.min(hurt.lag,state.stats.hp)
-  hurt.before=Math.min(hurt.before,state.stats.hp)
- }
+ party.recalc(state,t)
  for(const input of $('attrList').querySelectorAll('input')){
   input.value=state.adjust[input.name]||0
   input.previousElementSibling.textContent=displayStat(input.name)
  }
 }
-function attack(k,q,roll=1){
+function attack(k,q,roll=1,member=party.leader){
  const w={base:[1,3,5,4,1,1][k]+q,interval:[.65,1.14,.7,1.65,.22,.32][k],
   ranged:[.75,1,0,.5,.25,.35][k],melee:k===2?1:0,element:k===3?1:0,
   reach:[650,1100,111,560,600,850][k]}
- return R.weapon(state.stats,w,roll)
+ return R.weapon(member.stats,w,roll)
 }
 const groups=[['生存','hp','regen','leech','armor','dodge'],['输出','damage','melee','ranged','element','haste','crit'],['战斗','range','push','speed','cdr'],['经济','luck','harvest','xp','pickup']]
 function showGroup(index){
@@ -545,7 +653,7 @@ function beginRewards(test=false){
 $('hold').onclick=()=>$('stop').click()
 addEventListener('hashchange',()=>mode(location.hash==='#hud'))
 function dash(){
- if(paused||t<state.ready)return
+ if(state.ended||paused||t<state.ready)return
  state.ready=t+R.cooldown(state.stats);state.boost=t+.16
  state.vx=state.ax;state.vy=state.ay
 }
@@ -560,11 +668,11 @@ function move(dx,dy){
  return t<state.boost?[state.vx*3.6,state.vy*3.6]:[dx,dy]
 }
 function collect(){
- state.coins++;state.xp=Math.round(state.xp*100+R.xpHundredths(state.stats,1))/100
+ state.coins++;state.xp=Math.round(state.xp*100+R.xpHundredths(state.shared,1))/100
  if(state.xp>=6){state.xp=Math.round((state.xp-6)*100)/100;state.level++;if(document.body.classList.contains("battle"))state.pending++;state.notice=t+.8}
 }
 function drops(dt,x,y){
- if(t>=state.until)state.coins=R.settle(state.stats,state.coins);if(t>=state.until&&document.body.classList.contains("battle")){beginRewards();return} if(t>=state.until){state.wave++;state.until+=30}
+ if(t>=state.until)state.coins=R.settle(state.shared,state.coins);if(t>=state.until&&document.body.classList.contains("battle")){beginRewards();return} if(t>=state.until){state.wave++;state.until+=30}
  for(let i=state.stars.length-1;i>=0;i--){
    const item=state.stars[i],dx=x-item.x*W,dy=y-item.y*H,d=len(dx,dy)
    if(dt&&(d<R.pickup(state.stats)||t-item.born>2.6))item.pull=true
@@ -609,7 +717,7 @@ function resize(w,h){
  state.unit=Math.max(.62,Math.min(1.55,w/960,h/460))
  arena.style.setProperty('--u',state.unit)
 }
-return {beginRewards,attack,enterShop,state,reset,resize,mode,move,render,drops,drop:e=>state.stars.push({x:e.x,y:e.y,born:t})}
+return {updateStats,beginRewards,attack,enterShop,state,reset,resize,mode,move,render,drops,drop:e=>state.stars.push({x:e.x,y:e.y,born:t})}
 })()
 
 
@@ -617,7 +725,7 @@ return {beginRewards,attack,enterShop,state,reset,resize,mode,move,render,drops,
 
 
 
-const hurt={}
+const hurt=party.leader.life
 const controls=[
  ['damage','单次伤害',1,50,1,10,''],
  ['interval','伤害间隔',.1,2,.1,.5,'秒'],
@@ -639,6 +747,7 @@ function setContact(on){
  hurt.contact=on;$('contact').classList.toggle('on',on);$('contact').textContent='接触伤害'+(on?'开':'关')
 }
 function heal(){
+ party.leader.dead=false
  hurt.hp=hurt.before=hurt.lag=hud.state.stats.hp;hurt.at=-Infinity
 }
 function resetHurt(){
@@ -647,10 +756,10 @@ function resetHurt(){
  for(const e of foes||[])delete e.lastHit
 }
 function takeHit(){
- if(!hurt.hp)heal()
+ if(!hurt.hp)return
  const hit=CharacterRules.taken(hud.state.stats,hurt.damage,hud.state.helmets,Math.random())
  if(!hit)return
- hurt.at=t;hurt.before=hurt.lag;hurt.hp=Math.max(0,hurt.hp-hit)
+ party.hit(party.leader,hit,t);if(party.leader.dead&&document.body.classList.contains("battle"))endRun()
 }
 $('hitOnce').onclick=takeHit
 $('repeatHit').onclick=()=>{
@@ -662,14 +771,8 @@ $('contact').onclick=()=>setContact(!hurt.contact)
 $('hurtReset').onclick=resetHurt
 function updateHurt(dt){
  if(!dt)return
- const st=hud.state
- if(hurt.hp>0){
-  st.regenBank+=st.stats.regen*dt/5
-  const gain=Math.trunc(st.regenBank)
-  hurt.hp=clamp(hurt.hp+gain,1,st.stats.hp)
-  st.regenBank-=gain
- }
- if(!hurt.hp&&t-hurt.at>=.45)heal()
+ for(const m of party.members)party.tick(m,dt)
+ if(!hurt.hp&&!document.body.classList.contains("battle")&&t-hurt.at>=.45)heal()
  if(hurt.loop&&t-hurt.last+1e-8>=hurt.interval){hurt.last=t;takeHit()}
 }
 function drawHealth(x,y){
@@ -682,17 +785,17 @@ function drawHealth(x,y){
 
 }
 function reset(){
- hud.reset()
+ hud.reset();selected=party.leader;$('defeat').hidden=true
  resetHurt()
  $('shotSpeed').value=300;$('shotSpeed').oninput()
  feedback=[]
  tuning=motionDefaults.map(v=>({...v}));setRun(false);runDir=1;renderMotion()
  $('zoom').value=55;$('zoom').oninput();$('hint').hidden=false
- selectAmmo(0);$('caliber').value=175;$('caliber').oninput();tray(false)
+ selectAmmo(0);$('caliber').value=225;$('caliber').oninput();tray(false)
 n=6;slot=-1;layout=0;show=false;$('guide').classList.remove('on');hero={x:.5,y:.5};face=1;t=0;paused=false;joy=null;keys={}
-for(const [id,v] of Object.entries({size:120,dist:50,enemy:100})){$(id).value=v;$(id).oninput()}
+for(const [id,v] of Object.entries({size:110,dist:50,enemy:100})){$(id).value=v;$(id).oninput()}
 foes=[[.16,.35],[.81,.61],[.73,.2],[.24,.77],[.9,.34],[.4,.16]].map(([x,y],i)=>({x,y,type:i%2,hp:i%2?7:5,hit:0}))
-loadout=Array.from({length:12},(_,i)=>i%6);arrange();statusText()
+loadout=Array.from({length:12},(_,i)=>i%6);arrange();statusText();if(!$('members').hidden)openMembers()
 }
 function statusText(){$('stop').textContent=paused?'▶ 继续':'Ⅱ 暂停';$('live').textContent=paused?'定格预览':'自动攻击'}
 $('stop').onclick=()=>{paused=!paused;statusText()};$('reset').onclick=reset
@@ -942,7 +1045,73 @@ function drawFeedback(){
  }
  g.restore()
 }
+let selected=party.leader
+function pickCapacity(k){
+ const m=selected
+ if(m.dead)return
+ if(m.main){slot=-1;n=k;hud.state.capacity=k;arrange()}
+ else party.rack(m,Array.from({length:k},(_,i)=>i%6),[],k)
+ renderMembers()
+}
+for(const k of [1,6,12])button($('capacityTest'),k+' 槽',()=>pickCapacity(k))
+function openMembers(){
+ if(!party.fallen.length&&party.members.length===1){
+  party.spawn();party.spawn()
+  hud.updateStats()
+ }
+ renderMembers()
+}
+function renderMembers(){
+ if($('members').hidden||document.body.classList.contains("battle"))return
+ const all=[...party.members,...party.fallen].sort((a,b)=>a.id-b.id)
+ const rack=$('roster')
+ if(rack.children.length!==all.length){
+  rack.replaceChildren()
+  all.forEach((m,i)=>{
+   const btn=button(rack,'',()=>{selected=m;renderMembers()})
+   btn.innerHTML='<span></span>'+['主角','战友 A','战友 B'][i]+' · 红军战士<div class="bar"><i></i></div><output></output>'
+  })
+ }
+ all.forEach((m,i)=>{
+  const el=rack.children[i],h=m.life
+  el.onclick=()=>{selected=m;renderMembers()}
+  el.className='member'+(selected===m?' on':'')
+  el.querySelector('span').textContent=m.dead?'阵亡':h.hp+'/'+m.stats.hp
+  el.querySelector('i').style.width=h.hp*100/m.stats.hp+'%'
+  const cd=Math.max(0,m.arms[0]?.cd||0)
+  el.querySelector('output').textContent=m.dead?'本局不可复活': m.ids.length+'/'+m.capacity+' 槽 · '+(m.ids.length?names[m.ids[0]]+' '+(cd?cd.toFixed(1)+'s':'就绪'):'未装备')
+ })
+ const s=hud.state
+ $('teamValues').textContent='收获 '+s.shared.harvest+' / 波 · 急救包 ×'+s.kits+' · 暂存 '+party.reserve.length
+ for(const el of $('capacityTest').children){el.disabled=selected.dead;el.classList.toggle('on',parseInt(el.textContent)===selected.capacity)}
+ $('memberHit').disabled=selected.dead
+ $('memberFire').disabled=selected.dead||!selected.arms.length||selected.arms[0].cd>0
+}
+$('memberHit').onclick=()=>{party.hit(selected,20,t);if(party.leader.dead)endRun();renderMembers()}
+$('memberFire').onclick=()=>{
+ const m=selected
+ if(!m.dead&&m.arms[0]&&m.arms[0].cd<=0)m.arms[0].cd=hud.attack(m.ids[0],m.tiers[0],1,m).interval
+ renderMembers()
+}
+$('memberKit').onclick=()=>{hud.state.kits++;hud.updateStats();party.restore(5);renderMembers()}
+function bonus(k,v){const g=hud.state.growth;g[k]=(g[k]||0)+v;hud.updateStats();renderMembers()}
+$('teamBonus').onclick=()=>bonus('hp',5)
+$('teamGold').onclick=()=>bonus('harvest',10)
+$('teamShop').onclick=()=>{hud.mode(true);paused=false;hud.enterShop(true)}
+$('teamReset').onclick=()=>reset()
+document.body.insertAdjacentHTML('beforeend','<div id="defeat" hidden><div><h2>战斗失败</h2><output></output><button>重新开始</button></div></div>')
+$('defeat').querySelector('button').onclick=()=>reset()
+function endRun(){
+ const s=hud.state
+ s.ended=true;joy=null;keys={}
+ $('defeat').querySelector('output').textContent='第 '+s.wave+' 波　等级 '+s.level+'　红星 '+s.coins
+ $('defeat').hidden=false
+}
+
+
 function frame(now){
+if(hud.state.ended){last=now;requestAnimationFrame(frame);return}
+if(!$('members').hidden)renderMembers()
 if(hud.state.shopping){last=now;requestAnimationFrame(frame);return}
 let dt=paused?0:Math.min(.04,(now-last)/1000);last=now;t+=dt
 let dx=(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dy=(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0)
@@ -962,6 +1131,7 @@ const pose=gait(hero,tuning[0],dt,speed&&dt?Math.min(1,len(x-ox*W,y-oy*H)/(speed
 $('maps').style.opacity=y*S<70&&x*S>c.clientWidth-250?'.23':'1'
 $('live').style.opacity=y*S<70&&x*S<130?'.2':'1'
 updateHurt(dt)
+if(hud.state.ended){requestAnimationFrame(frame);return}
 g.save()
 const age=t-hurt.at,kick=age<.12?hurt.shake*(1-age/.12)**2/S:0
 if(kick){
@@ -999,7 +1169,7 @@ if(e.hit>0){
 e.x=clamp((u+(x-u)/d*step)/W,edge/W,1-edge/W);e.y=clamp((v+(y-v)/d*step)/H,edge/H,1-edge/H)
 targets.push(e);e.hit=Math.max(0,e.hit-dt)
 if(dt&&hurt.contact&&len(e.x*W-x,e.y*H-y)<=touch&&t-(e.lastHit??-Infinity)+1e-8>=hurt.interval){
- e.lastHit=t;takeHit()
+ e.lastHit=t;takeHit();if(hud.state.ended){g.restore();requestAnimationFrame(frame);return}
 }
 let h=(e.type?69:61)*eh
 if(e.hit>.075)g.filter='brightness(3) saturate(0)'
@@ -1073,8 +1243,10 @@ drawHealth(hero.x*W,hero.y*H)
 hud.render(hero.x*W,hero.y*H,dx,dy,m)
 requestAnimationFrame(frame)
 }
-reset();hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch button:last-child").click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
+reset();hud.mode(true);if(location.hash==="#attrs"){hud.mode(false);document.querySelector("#switch").children[3].click()}if(location.hash==="#members"){hud.mode(false);document.querySelector("#switch").children[4].click()}if(location.hash==="#upgrade"){hud.mode(true);hud.beginRewards(true)}if(location.hash==="#shop"){hud.mode(true);hud.enterShop(true)};if(location.hash==="#grenade"){n=1;equip(3)};Promise.all(imgs.map(i=>i.decode())).then(()=>{resize();requestAnimationFrame(frame)})
 </script></html>
+
+
 
 
 
