@@ -599,7 +599,10 @@ const encounter=(()=>{
   if(stage>=2&&t>=e.ring){
    const n=14
    e.spin=(e.spin||0)+PI/n
-   for(let i=0;i<n;i++)fire(u,v,e.spin+i*T/n,890,195)
+   for(let i=0;i<n;i++){
+    const a=e.spin+i*T/n,offset=stage===3?66:0
+    fire(u+Math.cos(a)*offset,v+Math.sin(a)*offset,a,890,195)
+   }
    e.ring=t+2.65
   }
   const a=e.action
@@ -607,7 +610,7 @@ const encounter=(()=>{
    if(t>=a.until){
     if(a.slash){
      a.phase='slash';a.until=t+.22
-     if(hurt.contact&&d<=radius&&Math.cos(angle-a.angle)>=Math.cos(arc))takeHit()
+     if(hurt.contact&&d<=radius&&(d<=1||Math.cos(angle-a.angle)>=Math.cos(arc)))takeHit()
     }else{a.phase='dash';a.left=a.range}
    }
    return 0
@@ -621,15 +624,19 @@ const encounter=(()=>{
    if(t<a.until)return 0
    e.action=null;e.next=t+.22
   }
-  const slash=stage===3
-  if(t>=e.next&&(!slash||d<radius-10)){
+  const combo=stage===3
+  if(t>=e.next){
    const dx=Math.cos(angle),dy=Math.sin(angle)
    const boundary=(v,d,max)=>Math.abs(d)<1e-6?Infinity:((d>0?max-80:80)-v)/d
-   const range=Math.max(0,Math.min(540,d+90,boundary(u,dx,W),boundary(v,dy,H)))
-   e.action={phase:'wind',slash,angle,dx,dy,range,until:t+(slash?.64:.76)}
+   const range=Math.max(0,Math.min(combo?d:Math.min(540,d+90),boundary(u,dx,W),boundary(v,dy,H)))
+   e.action={phase:'wind',combo,slash:false,angle,dx,dy,range,until:t+(combo?.46:.76)}
    return 0
   }
-  return d>66?(slash?142:80)*dt*waves.mult('speed'):0
+  return !combo&&d>66?80*dt*waves.mult('speed'):0
+ }
+ function land(a,u,v,x,y){
+  a.phase='wind';a.slash=true;a.until=t+.64
+  if(Math.hypot(y-v,x-u)>1)a.angle=Math.atan2(y-v,x-u)
  }
  function signal(e,u,v){
   const a=e.action
@@ -683,7 +690,7 @@ const encounter=(()=>{
   g.fillText('尸变将军   ·   '+['','一','二','三'][boss.stage]+'阶段     '+boss.hp+' / '+boss.maxHp,0,24)
   g.restore()
  }
- return {spawn,act,signal,art,bar}
+ return {spawn,act,land,signal,art,bar}
 })()
 
 ;// [name, cap, weights in kinds order, four phases, guaranteed opening unit]
@@ -2240,9 +2247,9 @@ if(e.major){
 }
 const dash=e.action?.phase==='dash'
 if(dash){
- const a=e.action,advance=Math.min(dt*660,a.left)
+ const a=e.action,advance=Math.min(dt*(a.combo?Math.max(760,a.range/.46):660),a.left)
  u+=advance*a.dx;v+=advance*a.dy;a.left-=advance
- if(a.left<=0){a.phase='rest';a.until=t+1.95}
+ if(a.left<=0){if(a.combo)encounter.land(a,u,v,x,y);else{a.phase='rest';a.until=t+1.95}}
 }
 const edge=(e.skill==='general'?76:e.major?52:e.skill==='heavy'?46:e.type?35:31)*eh+4
 if(!e.major&&e.hit>0&&!dash&&e.action?.phase!=='fuse'&&e.action?.phase!=='aim'){
@@ -2256,7 +2263,7 @@ if(e.skill==='rifle'&&step){
 e.x=clamp((u+(x-u)/d*step)/W,edge/W,1-edge/W);e.y=clamp((v+(y-v)/d*step)/H,edge/H,1-edge/H)
 }
 targets.push(e);e.hit=Math.max(0,e.hit-dt)
-if(e.skill!=="bomb"&&dt&&hurt.contact&&len(e.x*W-x,e.y*H-y)<=touch&&t-(e.lastHit??-Infinity)+1e-8>=hurt.interval){
+if(!e.action?.combo&&e.skill!=="bomb"&&dt&&hurt.contact&&len(e.x*W-x,e.y*H-y)<=touch&&t-(e.lastHit??-Infinity)+1e-8>=hurt.interval){
  e.lastHit=t;takeHit();if(hud.state.ended){g.restore();requestAnimationFrame(frame);return}
 }
 let h=(e.skill==='general'?150:e.major?103:e.skill==='heavy'?91:e.type?69:61)*eh
