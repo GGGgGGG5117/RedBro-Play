@@ -560,37 +560,75 @@ function createParty(rules){
 }
 const party=createParty(CharacterRules)
 
-const waves=(()=>{
+// [name, cap, weights in kinds order, four phases, guaranteed opening unit]
+const wavePlans=[
+ ['初遇',24,[100,0,0,0,0,0],'rrrr',0],
+ ['钢盔小队',24,[75,25,0,0,0,0],'rgrg',1],
+ ['侧翼突袭',24,[68,22,10,0,0,0],'rsgr',2],
+ ['密集尸群',24,[87,10,3,0,0,0],'ggsg',0],
+ ['步枪掩护',24,[58,22,10,10,0,0],'rgsg',3],
+ ['两翼夹击',28,[52,26,14,8,0,0],'spsr',2],
+ ['爆破突袭',30,[60,18,8,6,8,0],'rgsr',4],
+ ['人海合围',32,[82,10,4,2,2,0],'ggor',0],
+ ['重装开路',34,[47,27,8,7,5,6],'sgsr',5],
+ ['混编夹攻',36,[46,24,11,9,5,5],'rpor',1],
+ ['突击纵队',38,[48,22,16,6,4,4],'gssp',2],
+ ['火力交叉',40,[50,21,7,14,4,4],'spps',3],
+ ['爆破包围',42,[50,22,9,6,10,3],'rgop',4],
+ ['钢铁防线',44,[36,36,7,7,4,10],'gpsg',5],
+ ['四面来袭',48,[49,21,12,8,5,5],'spor',2],
+ ['密集冲锋',50,[59,15,15,5,4,2],'gspg',2],
+ ['重装掩护',52,[40,25,7,13,5,10],'sgpr',3],
+ ['爆破夹击',56,[48,18,11,7,11,5],'psog',4],
+ ['重围',60,[41,24,12,9,6,8],'gpop',5],
+ ['最后防线',64,[42,22,12,10,7,7],'spog',5]
+]
+
+;const waves=(()=>{
  function pace(wave){
   const i=Math.min(19,Math.max(0,wave-1))
   return {batch:5+Math.floor(i/5),gap:Math.round(200-150*i/19)/100}
  }
- const cfg={wave:1,initial:5,...pace(1),cap:24,speed:100,hp:100,damage:100,kind:'mix',pattern:'random'}
+ const cfg={wave:1,initial:5,...pace(1),cap:24,speed:100,hp:100,damage:100,kind:'mix',pattern:'auto'}
  const kinds=['normal','helmet','rush','rifle','bomb','heavy']
- const unlock=[1,1,3,5,7,9],weights=[48,27,9,7,5,4]
+ const forms={r:'random',g:'group',s:'side',p:'pair',o:'ring'}
+ function plan(w){return wavePlans[Math.min(20,Math.max(1,w))-1]}
+ function pattern(w,seconds){
+  return forms[plan(w)[3][seconds<7?0:seconds<16?1:seconds<26?2:3]]
+ }
  const lab=location.hash==='#waves'
  let next=0,kills=0,spawned=0,stamp=0,frames=0,fps=0,finished=false
  const active=()=>lab||campaign.active||location.hash==='#hud'
  const mult=k=>lab?cfg[k]/100:1
- function pick(w){
+ function pick(w,first){
   if(lab&&cfg.kind!=='mix')return cfg.kind
-  const pool=kinds.filter((_,i)=>unlock[i]<=w)
-  let roll=Math.random()*weights.slice(0,pool.length).reduce((a,b)=>a+b)
-  return pool.find((_,i)=>(roll-=weights[i])<0)||pool[0]
+  const row=plan(w)
+  if(first)return kinds[row[4]]
+  let roll=Math.random()*100
+  return kinds.find((_,i)=>(roll-=row[2][i])<0)||kinds[0]
  }
  function count(){return foes.filter(e=>!(e.dead>0)&&!e.removed).length}
  function batch(amount,delay){
-  const left=cfg.cap-count(),angle=Math.random()*T
+  const left=cfg.cap-count()
+  if(left<=0)return
+  const w=hud.state.wave,form=lab&&cfg.pattern!=='auto'?cfg.pattern:pattern(w,30-hud.state.until+t)
+  let angle=Math.random()*T
+  // Direct narrow groups inward near an edge. Opposing sides use the longer axis.
+  const ax=(.5-hero.x)*W,ay=(.5-hero.y)*H
+  if(Math.min(hero.x*W,(1-hero.x)*W,hero.y*H,(1-hero.y)*H)<Math.min(H*.46,W*.38)+48){
+   if(form==='group'||form==='side')angle=Math.atan2(ay,ax)+(Math.random()-.5)*.8
+   if(form==='pair')angle=Math.min(hero.x,1-hero.x)*W>Math.min(hero.y,1-hero.y)*H?0:Math.PI/2
+  }
   for(let i=0;i<Math.min(amount,left);i++){
-   const kind=pick(hud.state.wave)
+   const kind=pick(w,spawned===0)
    const e={x:0,y:0,type:+(kind==='helmet'||kind==='heavy'),skill:['normal','helmet'].includes(kind)?null:kind,hit:0,appearAt:t+delay}
    e.maxHp=e.hp=Math.max(1,Math.round(foeMax(e)*mult('hp')))
-   placeFoe(e,angle,i,Math.min(amount,left),lab?cfg.pattern:'random')
+   placeFoe(e,angle,i,Math.min(amount,left),form)
    foes.push(e);spawned++
   }
  }
  function start(){
-  if(!lab)Object.assign(cfg,pace(hud.state.wave))
+  if(!lab)Object.assign(cfg,pace(hud.state.wave),{cap:plan(hud.state.wave)[1]})
   foes=[];shots=[];enemyFire.length=0;kills=spawned=0
   batch(cfg.initial,.85);next=t+cfg.gap
  }
@@ -637,7 +675,7 @@ const waves=(()=>{
   `
   document.head.append(css)
   document.body.insertAdjacentHTML('beforeend',`<output id="waveMeter">波次试验</output><button id="waveToggle">波次调试</button>
-  <dialog id="waveDialog"><b id="waveSummary"></b><div id="waveSettings"></div><section><small>选波次自动带入间隔和批量，重开生效。</small><button id="waveResume">继续</button><button id="waveRestart">重开本波</button></section></dialog>`)
+  <dialog id="waveDialog"><b id="waveSummary"></b><div id="waveSettings"></div><section><small>选波次自动带入间隔、批量和上限，重开生效。</small><button id="waveResume">继续</button><button id="waveRestart">重开本波</button></section></dialog>`)
   const grid=$('waveSettings')
   for(const [k,title,min,max,by] of [['wave','波次',1,20,1],['initial','开场',1,30,1],['gap','间隔',.5,6,.01],['batch','每批',1,20,1],['cap','上限',1,100,1],['speed','移速',25,250,5],['hp','血量',25,400,5],['damage','伤害',25,300,5]]){
    const label=document.createElement('label')
@@ -646,13 +684,13 @@ const waves=(()=>{
    input.oninput=()=>{cfg[k]=+input.value;label.firstChild.textContent=title+' '+cfg[k]+(k==='gap'?' 秒':max>=250?'%':'');if(k==='gap')next=t+cfg.gap}
    input.oninput();grid.append(label)
    if(k==='wave')input.onchange=()=>{
-    for(const [key,value] of Object.entries(pace(cfg.wave))){
-     const slider=grid.querySelector(key==='gap'?'[aria-label="间隔"]':'[aria-label="每批"]')
+    for(const [key,value] of Object.entries({...pace(cfg.wave),cap:plan(cfg.wave)[1]})){
+     const slider=grid.querySelector(key==='cap'?'[aria-label="上限"]':key==='gap'?'[aria-label="间隔"]':'[aria-label="每批"]')
      slider.value=value;slider.oninput()
     }
    }
   }
-  for(const [key,title,values,names] of [['kind','兵种',['mix',...kinds],['随波次混合','普通尸兵','钢盔尸兵','冲锋尸兵','步枪尸兵','自爆尸兵','重装尸兵']],['pattern','阵型',['random','group','side','pair','ring'],['随机散布','集群出现','单侧进攻','两侧夹击','环形包围']]]){
+  for(const [key,title,values,names] of [['kind','兵种',['mix',...kinds],['随波次混合','普通尸兵','钢盔尸兵','冲锋尸兵','步枪尸兵','自爆尸兵','重装尸兵']],['pattern','阵型',['auto','random','group','side','pair','ring'],['随波次编排','随机散布','集群出现','单侧进攻','两侧夹击','环形包围']]]){
    const label=document.createElement('label')
    label.innerHTML=title+'<select aria-label="'+title+'">'+values.map((v,i)=>'<option value="'+v+'">'+names[i]+'</option>').join('')+'</select>'
    label.lastChild.onchange=()=>cfg[key]=label.lastChild.value;grid.append(label)
@@ -663,7 +701,7 @@ const waves=(()=>{
   $('waveRestart').onclick=restart
   open('试验准备')
  }
- return {active,lab,start,tick,init,mult,open,kill(){kills++},get editing(){return lab&&$('waveDialog')?.open}}
+ return {pattern,active,lab,start,tick,init,mult,open,kill(){kills++},get editing(){return lab&&$('waveDialog')?.open}}
 })()
 
 ;const enemyFire=[]
@@ -1726,7 +1764,18 @@ function gait(unit,cfg,dt,amount,seed=0){
  return {up:cfg.jump*a*lift,angle:cfg.tilt*PI/180*a*s,
  squeeze:cfg.squash*.01*a*(1-1.6*lift),step:a*s}
 }
+// Reuse smaller raster sources at normal battlefield zoom.
+const enemySheets=new WeakMap()
 function sprite(im,x,y,h,f,pose){
+ if((im===imgs[1]||im===imgs[2])&&h*S*devicePixelRatio<=144&&im.height>144){
+  if(!enemySheets.has(im)){
+   const sheet=document.createElement('canvas')
+   sheet.width=Math.round(144*im.width/im.height);sheet.height=144
+   const ctx=sheet.getContext('2d');ctx.imageSmoothingQuality='high'
+   ctx.drawImage(im,0,0,sheet.width,144);enemySheets.set(im,sheet)
+  }
+  im=enemySheets.get(im)
+ }
  const w=h*im.width/im.height,player=im===imgs[0],cut=player?.934:.93
  g.save();g.translate(x,y+h*.46)
  g.fillStyle='#271c1966';g.beginPath();g.ellipse(0,0,w*.45*(1-pose.up*.014),5,0,0,T);g.fill()
@@ -1933,19 +1982,26 @@ function endRun(){
 function placeFoe(e,base=0,index=0,total=1,pattern='random'){
  const margin=48, radius=Math.min(H*.46,W*.38), p=rescue.current
  let best=-Infinity
- for(let k=0;k<80;k++){
+ const attempts=foes.length>40?20:40,limit=Math.floor(attempts*.7)
+ for(let k=0;k<attempts;k++){
+  if(k===limit&&best>.16&&pattern!=='random')return
   let angle=Math.random()*T
-  if(k<55&&pattern!=='random'){
+  if(k<limit&&pattern!=='random'){
    const spread=pattern==='group'?.52:1.5
    angle=pattern==='ring'?base+T*index/total+(Math.random()-.5)*.12:
     base+(pattern==='pair'&&index%2?PI:0)+(Math.random()-.5)*spread
   }
-  const r=radius*(pattern==='ring'&&k<55?.85:.58+.42*Math.random())
+  const r=radius*(pattern==='ring'&&k<limit?.85:.58+.42*Math.random())
   const x=hero.x*W+Math.cos(angle)*r,y=hero.y*H+Math.sin(angle)*r
   if(x<margin||x>W-margin||y<margin||y>H-margin)continue
-  let space=p?.phase==='waiting'?Math.hypot(x-p.x*W,y-p.y*H)/130:Infinity
-  for(const f of foes)if(f!==e&&!(f.dead>0))space=Math.min(space,Math.hypot(x-f.x*W,y-f.y*H)/76)
-  if(k===55&&best>0.4&&pattern!=='random')return
+  let space=p?.phase==='waiting'?((x-p.x*W)**2+(y-p.y*H)**2)/(130*130):Infinity
+  for(const f of foes){
+   if(f===e||f.dead>0)continue
+   const dx=x-f.x*W,dy=y-f.y*H
+   space=Math.min(space,(dx*dx+dy*dy)/(76*76))
+   if(space<=best)break
+  }
+
   if(space>best){best=space;e.x=x/W;e.y=y/H}
   if(space>=1)return
  }
@@ -2069,12 +2125,16 @@ if(e.hit>.075)g.filter='brightness(3) saturate(0)'
 const walk=gait(e,cfg,dt,step?1:0,i)
 if(e.hit>0){walk.angle+=Math.sign(e.pushX)*e.hit;walk.squeeze+=e.hit*.6}
 u=e.x*W;v=e.y*H-walk.up
-if(e.job)rescue.draw(e.job,u,v,true);else sprite(imgs[1+e.type],u,e.y*H,h,u>x?1:-1,walk);enemyArt(e,u,v,h,u>x?1:-1);g.filter='none'
+if(e.job)rescue.draw(e.job,u,v,true);else sprite(imgs[1+e.type],u,e.y*H,h,u>x?1:-1,walk);if(e.skill)enemyArt(e,u,v,h,u>x?1:-1);if(e.hit>.075)g.filter='none'
 line(u-17,v-h*.55,u+17,v-h*.55,'#412827',5);line(u-16,v-h*.55,u-16+32*e.hp/(e.maxHp||foeMax(e)),v-h*.55,'#ed684a',3)
 }
 if(battleMode){tickEnemyFire(dt,x,y);if(hud.state.ended){g.restore();requestAnimationFrame(frame);return}rescue.tick(x,y,dt,eh)}
 if(foes.some(e=>e.removed))foes=foes.filter(e=>!e.removed)
-let near=targets.sort((a,b)=>len(a.x*W-x,a.y*H-y)-len(b.x*W-x,b.y*H-y))[0]
+let near,closest=Infinity
+for(const e of targets){
+ const d2=(e.x*W-x)**2+(e.y*H-y)**2
+ if(d2<closest){closest=d2;near=e}
+}
 if(near&&dt&&Math.abs(near.x*W-x)>10)face=near.x*W>x?1:-1
 g.save()
 if((t-hurt.at)*1000<hurt.flash)g.filter='brightness(4) saturate(0)'
@@ -2095,7 +2155,8 @@ if(layout===1&&n>1){ang=slotAngles[i%6];R*=i>=6?1.28:(n>6||i%2===0)?.76:1.28}
 let u=x+R*Math.cos(ang),v=y+R*Math.sin(ang)
 if(layout===2){let side=i%2,rows=Math.ceil((n-side)/2);u=x+(side?r:-r);v=y+((rows-1)/2-Math.floor(i/2))*Math.min(42,2*r/Math.max(1,rows-1))}
 let target,dist=Infinity
-for(let e of targets){let D=len(e.x*W-u,e.y*H-v);if(D<dist){target=e;dist=D}}
+for(const e of targets){const d2=(e.x*W-u)**2+(e.y*H-v)**2;if(d2<dist){target=e;dist=d2}}
+dist=Math.sqrt(dist)
 let goal=k===2&&a.k?a.a:target?Math.atan2(target.y*H-v,target.x*W-u):ang
 let delta=Math.atan2(Math.sin(goal-a.a),Math.cos(goal-a.a))
 a.a+=paused&&a.fresh!==false?delta:clamp(delta,-dt*12,dt*12);a.fresh=false;if(member.main)a.cd-=dt;a.k=Math.max(0,a.k-dt)
