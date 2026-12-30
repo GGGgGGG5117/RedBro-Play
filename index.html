@@ -725,7 +725,7 @@ const Economy=(()=>{
  }
  function reward(wave,skill){
   const bonus=skill==='general'?50:skill==='gunner'?10:0
-  const value=[89,95,100,100,100,95,94,93,92,90,84,80,76,72,68,60,55,50,45,100]
+  const value=[89,95,77,76,83,95,94,93,92,90,84,80,76,72,68,60,55,50,45,100]
   return {cents:(value[wave-1]??100)+100*bonus,baseXP:1}
  }
  function credit(s,item){
@@ -751,6 +751,7 @@ const Economy=(()=>{
 })()
 if(typeof module!=='undefined')module.exports=Economy
 
+
 ;const waves=(()=>{
  function pace(wave){
   const i=Math.min(19,Math.max(0,wave-1))
@@ -764,7 +765,7 @@ if(typeof module!=='undefined')module.exports=Economy
   return forms[plan(w)[3][seconds<7?0:seconds<16?1:seconds<26?2:3]]
  }
  const lab=location.hash==='#waves'
- let next=0,kills=0,spawned=0,stamp=0,frames=0,fps=0,finished=false
+ let follow=Infinity,next=0,kills=0,spawned=0,stamp=0,frames=0,fps=0,finished=false
  const active=()=>lab||campaign.active||location.hash==='#hud'
  const mult=k=>(lab?cfg[k]/100:1)*(active()&&hud.state.wave<=2?(k==='speed'?.82:k==='damage'?(hud.state.wave===1?.2:.3):1):1)
  function pick(w,first){
@@ -782,7 +783,7 @@ if(typeof module!=='undefined')module.exports=Economy
   if(e.skill==='bomb')return normal+1
   return normal+(e.type?2+Math.min(mid,5):0)
  }
- function batch(amount,delay){
+ function batch(amount,delay,reinforce=false){
   const left=cfg.cap-count()
   if(left<=0)return
   const w=hud.state.wave,form=lab&&cfg.pattern!=='auto'?cfg.pattern:pattern(w,30-hud.state.until+t)
@@ -794,7 +795,7 @@ if(typeof module!=='undefined')module.exports=Economy
    if(form==='pair')angle=Math.min(hero.x,1-hero.x)*W>Math.min(hero.y,1-hero.y)*H?0:Math.PI/2
   }
   for(let i=0;i<Math.min(amount,left);i++){
-   const kind=pick(w,i===0&&spawned<2)
+   const kind=reinforce?'normal':pick(w,i===0&&spawned<2)
    const e={x:0,y:0,type:+(kind==='helmet'||kind==='heavy'),skill:['normal','helmet'].includes(kind)?null:kind,hit:0,appearAt:t+delay}
    e.maxHp=e.hp=Math.max(1,Math.round(health(w,e)*mult('hp')))
    placeFoe(e,angle,i,Math.min(amount,left),form)
@@ -806,10 +807,11 @@ if(typeof module!=='undefined')module.exports=Economy
   foes=[];shots=[];enemyFire.length=0;kills=spawned=0
   encounter.spawn(hud.state.wave,lab&&cfg.kind!=='mix')
   spawned=foes.length
-  batch(cfg.initial-spawned,.85);next=t+cfg.gap
+  batch(cfg.initial-spawned,.85);next=t+cfg.gap;follow=t+.62
  }
  function tick(dt,now){
   if(dt&&t>=next&&t+.72<hud.state.until){batch(cfg.batch,.72);next+=cfg.gap}
+  if(dt&&!lab&&hud.state.wave>=3&&hud.state.wave<=5&&t>=follow&&t+.72<hud.state.until){batch(hud.state.wave===5?2:3,.72,true);follow+=2*cfg.gap}
   if(!lab)return
   if(!dt){stamp=now;frames=0;return}
   frames++
@@ -832,6 +834,7 @@ if(typeof module!=='undefined')module.exports=Economy
  }
  function init(){
   $('waveEntry').onclick=()=>{location.hash='waves';location.reload()}
+
   if(!lab)return
   hud.mode(true)
   const css=document.createElement('style')
@@ -879,6 +882,7 @@ if(typeof module!=='undefined')module.exports=Economy
  }
  return {pattern,active,lab,start,tick,init,mult,open,kill(){kills++},get editing(){return lab&&$('waveDialog')?.open}}
 })()
+
 
 
 ;const enemyFire=[]
