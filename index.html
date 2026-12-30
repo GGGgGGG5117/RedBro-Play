@@ -1279,19 +1279,22 @@ const tunnel=(()=>{
 })()
 
 ;const rescue=(()=>{
- let person=null
+ let person=null,allySeen=false
  const options={chance:.2,radius:22+20}
- function reset(){person=null}
+ function reset(){person=null;allySeen=false}
  function start(wave,job){
   if(person?.wave===wave)return person
   foes=foes.filter(e=>!e.job)
   person={wave,phase:'none'}
   if(wave<5)return person
+  if(wave===9&&!allySeen&&!job)job='战友'
   if(!job){
    const roll=Math.random()
    if(roll>=options.chance+squad.config.chance)return person
    if(roll>=options.chance)job='战友'
   }
+  // The first opportunity counts even if rescue fails.
+  if(job==='战友')allySeen=true
   if(job==='战友')person.role=location.hash==='#full'&&wave===5?'testRifle':squad.choose()
   const x=hero.x>.5?.32:.68,y=hero.y>.5?.37:.63
   return Object.assign(person,{job:job||(Math.random()<.5?'铁匠':'郎中'),x,y,phase:'waiting',hearts:3,next:0})
