@@ -394,7 +394,7 @@ function createInventoryTools(members,reserve,rack){
   let open=true
   const accepts=(i,w)=>!!people[i]&&!people[i].dead&&(!people[i].allowed||people[i].allowed.includes(w[0]))
   const fits=(i,w)=>open&&accepts(i,w)&&rows[i].length<people[i].capacity
-  const price=(k,q)=>[13,26,20,24,27,30,27][k]+q*16
+  const price=(k,q)=>Math.round([13,26,20,24,27,30,27][k]*[1,1.8,3.4,6.4][q])
   const refund=(k,q)=>Math.round(price(k,q)*.38)
   function transfer(from,w,to){
    const j=rows[from]?.indexOf(w)??-1
@@ -469,6 +469,7 @@ function createInventoryTools(members,reserve,rack){
 
  return {weapon,inventory}
 }
+
 
 // One run owns growth and currency. Each instance owns its life, rack and timers.
 function createParty(rules){
@@ -566,7 +567,7 @@ const encounter=(()=>{
  function spawn(w,tutorial){
   boss=null
   if(tutorial||![10,15,20].includes(w))return
-  const general=w===20,hp=Math.round((general?1850:w===10?145:265)*waves.mult('hp'))
+  const general=w===20,hp=Math.round((general?4450:w===10?145:265)*waves.mult('hp'))
   const e={type:1,skill:general?'general':'gunner',major:true,hit:0,hp,maxHp:hp,appearAt:t+.85,next:t+1.45,stage:1,action:null}
   for(let i=0;i<24;i++){
    placeFoe(e)
@@ -693,6 +694,8 @@ const encounter=(()=>{
  return {spawn,act,land,signal,art,bar}
 })()
 
+
+
 ;// [name, cap, weights in kinds order, four phases, guaranteed opening unit]
 const wavePlans=[
  ['初遇',24,[100,0,0,0,0,0],'rrrr',0],
@@ -807,11 +810,16 @@ if(typeof module!=='undefined')module.exports=Economy
   foes=[];shots=[];enemyFire.length=0;kills=spawned=0
   encounter.spawn(hud.state.wave,lab&&cfg.kind!=='mix')
   spawned=foes.length
-  batch(cfg.initial-spawned,.85);next=t+cfg.gap;follow=t+.62
+  batch(cfg.initial-spawned,.85);next=t+cfg.gap;follow=t+Math.min(.62,cfg.gap*.5)
  }
  function tick(dt,now){
   if(dt&&t>=next&&t+.72<hud.state.until){batch(cfg.batch,.72);next+=cfg.gap}
-  if(dt&&!lab&&hud.state.wave>=3&&hud.state.wave<=5&&t>=follow&&t+.72<hud.state.until){batch(hud.state.wave===5?2:3,.72,true);follow+=2*cfg.gap}
+  if(dt&&!lab&&t>=follow&&t+.72<hud.state.until){
+   const w=hud.state.wave
+   if(w===3||w===4)batch(3,.72,true)
+   else if(w===5||w>=7)batch(2,.72,true)
+   follow+=2*cfg.gap
+  }
   if(!lab)return
   if(!dt){stamp=now;frames=0;return}
   frames++
@@ -882,6 +890,7 @@ if(typeof module!=='undefined')module.exports=Economy
  }
  return {pattern,active,lab,start,tick,init,mult,open,kill(){kills++},get editing(){return lab&&$('waveDialog')?.open}}
 })()
+
 
 
 
