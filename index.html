@@ -813,26 +813,26 @@ const encounter=(()=>{
 
 ;// Generated from 数值表/波次.csv
 const wavePlans=[
-["初遇",24,[100,0,0,0,0,0],"rrrr",0,5,2.65,0,1,40,1],
-["钢盔小队",24,[75,25,0,0,0,0],"rgrg",1,5,2.4,0,1,40,1],
-["侧翼突袭",24,[68,22,10,0,0,0],"rsgr",2,5,1.84,3,1,45,2],
-["密集尸群",24,[87,10,3,0,0,0],"ggsg",0,5,1.76,3,1,45,2],
-["步枪掩护",24,[58,22,10,10,0,0],"rgsg",3,5,1.68,2,1,45,2],
-["两翼夹击",28,[52,26,14,8,0,0],"spsr",2,6,1.61,0,1,50,3],
-["爆破突袭",30,[60,18,8,6,8,0],"rgsr",4,6,1.53,2,1,50,3],
-["人海合围",32,[82,10,4,2,2,0],"ggor",0,6,1.45,2,1,50,3],
-["重装开路",34,[43,27,8,7,5,10],"sgsr",5,6,1.37,2,1,50,3],
-["混编夹攻",36,[42,24,11,9,5,9],"rpor",1,6,1.29,2,1,50,3],
-["突击纵队",38,[44,22,16,6,4,8],"gssp",2,7,1.21,2,1,60,4],
-["火力交叉",40,[46,21,7,14,4,8],"spps",3,7,1.13,2,1,60,4],
-["爆破包围",42,[46,22,9,6,10,7],"rgop",4,7,1.05,2,1,60,4],
-["钢铁防线",44,[31,36,7,7,4,15],"gpsg",5,7,0.97,2,1,60,4],
-["四面来袭",48,[44,21,12,8,5,10],"spor",2,7,0.89,2,1,60,4],
-["密集冲锋",50,[54,15,15,5,4,7],"gspg",2,8,0.82,2,1,60,5],
-["重装掩护",52,[34,25,7,13,5,16],"sgpr",3,8,0.74,2,1,60,5],
-["爆破夹击",56,[42,18,11,7,11,11],"psog",4,8,0.66,2,1,60,5],
-["重围",60,[35,24,12,9,6,14],"gpop",5,8,0.58,2,1,60,5],
-["最后防线",64,[35,22,12,10,7,14],"spog",5,8,2,2,1,90,5]
+["初遇",24,[100,0,0,0,0,0],"rrrr",0,5,2.65,0,1,40,1,0,0,0],
+["钢盔小队",24,[75,25,0,0,0,0],"rgrg",1,5,2.4,0,1,40,1,0,0,0],
+["侧翼突袭",24,[68,22,10,0,0,0],"rsgr",2,5,1.84,3,1,45,2,0,0,0],
+["密集尸群",24,[87,10,3,0,0,0],"ggsg",0,5,1.76,3,1,45,2,0,0,0],
+["步枪掩护",24,[58,22,10,10,0,0],"rgsg",3,5,1.68,2,1,45,2,0,0,0],
+["两翼夹击",28,[52,26,14,8,0,0],"spsr",2,6,1.61,0,1,50,3,11,50,40],
+["爆破突袭",30,[60,18,8,6,8,0],"rgsr",4,6,1.53,2,1,50,3,12,50,40],
+["人海合围",32,[82,10,4,2,2,0],"ggor",0,6,1.45,2,1,50,3,13,50,40],
+["重装开路",34,[43,27,8,7,5,10],"sgsr",5,6,1.37,2,1,50,3,14,50,40],
+["混编夹攻",36,[42,24,11,9,5,9],"rpor",1,6,1.29,2,1,50,3,14,50,40],
+["突击纵队",38,[44,22,16,6,4,8],"gssp",2,7,1.21,2,1,60,4,15,50,40],
+["火力交叉",40,[46,21,7,14,4,8],"spps",3,7,1.13,2,1,60,4,16,50,40],
+["爆破包围",42,[46,22,9,6,10,7],"rgop",4,7,1.05,2,1,60,4,17,50,40],
+["钢铁防线",44,[31,36,7,7,4,15],"gpsg",5,7,0.97,2,1,60,4,18,50,40],
+["四面来袭",48,[44,21,12,8,5,10],"spor",2,7,0.89,2,1,60,4,19,50,40],
+["密集冲锋",50,[54,15,15,5,4,7],"gspg",2,8,0.82,2,1,60,5,20,50,40],
+["重装掩护",52,[34,25,7,13,5,16],"sgpr",3,8,0.74,2,1,60,5,21,50,40],
+["爆破夹击",56,[42,18,11,7,11,11],"psog",4,8,0.66,2,1,60,5,22,50,40],
+["重围",60,[35,24,12,9,6,14],"gpop",5,8,0.58,2,1,60,5,24,50,40],
+["最后防线",64,[35,22,12,10,7,14],"spog",5,8,2,2,1,90,5,26,50,40]
 ]
 
 ;// Base XP is independent of the red-star wallet. Keep sub-unit currency across waves.
@@ -883,7 +883,7 @@ if(typeof module!=='undefined')module.exports=Economy
   return forms[plan(w)[3][seconds<7?0:seconds<16?1:seconds<26?2:3]]
  }
  const lab=location.hash==='#waves'
- let follow=Infinity,next=0,kills=0,spawned=0,stamp=0,frames=0,fps=0,finished=false
+ let follow=Infinity,kills=0,spawned=0,stamp=0,frames=0,fps=0,finished=false
  const active=()=>lab||campaign.active||location.hash==='#hud'
  const duration=w=>plan(w)[9]
  const clock=seconds=>{const n=Math.max(0,Math.ceil(seconds));return String(Math.floor(n/60)).padStart(2,'0')+String(n%60).padStart(2,'0')}
@@ -895,7 +895,22 @@ if(typeof module!=='undefined')module.exports=Economy
   let roll=Math.random()*100
   return kinds.find((_,i)=>(roll-=row[2][i])<0)||kinds[0]
  }
- function count(){return foes.filter(e=>!(e.dead>0)&&!e.removed).length}
+ function count(){
+  let n=0
+  for(const e of foes)if(!(e.dead>0)&&!e.removed)n++
+  return n
+ }
+ // Reserve the previewed spawns immediately. Extra units are basic soldiers.
+ function pacing(n){
+  const row=plan(hud.state.wave),limit=Math.min(row[11],cfg.cap-1)
+  if(!limit||n<limit)boosting=limit>0
+  else if(n>limit)boosting=false
+  const pressure=boosting?Math.max(.25,1-n/limit):0
+  const extra=Math.round(cfg.batch*row[12]*pressure/100)
+  const gap=Math.max(.5,cfg.gap*(1-row[13]*pressure/100))
+  return {extra,gap,limit}
+ }
+ let boosting=false,lastBatch=0
  function enemyRow(e){
   const id=e.major?(e.skill==='general'?7:6):e.skill?kinds.indexOf(e.skill):+!!e.type
   return Balance.enemies[id]||Balance.enemies[+!!e.type]
@@ -930,10 +945,19 @@ if(typeof module!=='undefined')module.exports=Economy
   foes=[];shots=[];enemyFire.length=0;kills=spawned=0
   encounter.spawn(hud.state.wave,lab&&cfg.kind!=='mix')
   spawned=foes.length
-  batch(cfg.initial-spawned,.85);next=t+cfg.gap;follow=t+Math.min(.62,cfg.gap*.5)
+  boosting=false;lastBatch=t;batch(cfg.initial-spawned,.85);follow=t+Math.min(.62,cfg.gap*.5)
  }
  function tick(dt,now){
-  if(dt&&t>=next&&t+.72<hud.state.until){batch(cfg.batch,.72);next+=cfg.gap}
+  if(dt&&t+.72<hud.state.until){
+   const {gap,extra}=pacing(count())
+   const next=lastBatch+gap
+   if(t>=next){
+    batch(cfg.batch,.72)
+    if(extra)batch(extra,.72,!lab||cfg.kind==='mix')
+    lastBatch=Math.max(next,t-dt)
+    pacing(count())
+   }
+  }
   if(dt&&!lab&&t>=follow&&t+.72<hud.state.until){
    const w=hud.state.wave
    if(plan(w)[7])batch(plan(w)[7],.72,true)
@@ -947,7 +971,7 @@ if(typeof module!=='undefined')module.exports=Economy
    $('waveMeter').textContent=summary()
   }
  }
- function summary(){return '在场 '+count()+' / '+cfg.cap+'　击杀 '+kills+'　'+fps+' FPS'}
+ function summary(){const n=count(),p=pacing(n);return '在场 '+n+' / '+cfg.cap+(p.limit?'　补怪线 '+p.limit+'　'+(cfg.batch+p.extra)+'只 / '+p.gap.toFixed(2)+'秒':'')+'　击杀 '+kills+'　'+fps+' FPS'}
  function open(end=''){
   joy=null;keys={};finished=!!end
   $('waveSummary').textContent=(end||'波次调试')+' · 已生成 '+spawned+'　击杀 '+kills+'　红星 '+hud.state.coins+'　等级 '+hud.state.level
@@ -987,7 +1011,7 @@ if(typeof module!=='undefined')module.exports=Economy
    const label=document.createElement('label')
    label.innerHTML='<span></span><input type="range" aria-label="'+title+'" min="'+min+'" max="'+max+'" step="'+by+'" value="'+cfg[k]+'">'
    const input=label.lastChild
-   input.oninput=()=>{cfg[k]=+input.value;label.firstChild.textContent=title+' '+cfg[k]+(k==='gap'?' 秒':max>=250?'%':'');if(k==='gap')next=t+cfg.gap}
+   input.oninput=()=>{cfg[k]=+input.value;label.firstChild.textContent=title+' '+cfg[k]+(k==='gap'?' 秒':max>=250?'%':'');if(k==='gap')lastBatch=t}
    input.oninput();grid.append(label)
    if(k==='wave')input.onchange=()=>{
     for(const [key,value] of Object.entries({...pace(cfg.wave),cap:plan(cfg.wave)[1]})){
