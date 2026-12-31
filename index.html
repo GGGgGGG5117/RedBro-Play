@@ -2288,7 +2288,7 @@ const foeKeys=["rush","rifle","bomb","heavy","gunner","general","mg","saber"],fo
 const enemyImages=Object.fromEntries(foeKeys.map((key,i)=>[key,imgs[foeStart+i]]))
 function enemyHeight(e){
  if(e.skill==='general')return 180
- if(e.skill==='rush'||e.skill==='bomb')return 82
+ if(e.skill==='rush'||e.skill==='bomb')return 94
  return e.major?103:e.skill==='heavy'?91:e.type?69:61
 }
 function enemyBody(e){return enemyImages[e.skill]||imgs[1+e.type]}
