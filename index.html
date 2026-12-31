@@ -815,9 +815,9 @@ const encounter=(()=>{
 const wavePlans=[
 ["初遇",24,[100,0,0,0,0,0],"rrrr",0,5,2.65,0,1,40,1,0,0,0],
 ["钢盔小队",24,[75,25,0,0,0,0],"rgrg",1,5,2.4,0,1,40,1,0,0,0],
-["侧翼突袭",24,[68,22,10,0,0,0],"rsgr",2,5,1.84,3,1,45,2,0,0,0],
-["密集尸群",24,[87,10,3,0,0,0],"ggsg",0,5,1.76,3,1,45,2,0,0,0],
-["步枪掩护",24,[58,22,10,10,0,0],"rgsg",3,5,1.68,2,1,45,2,0,0,0],
+["侧翼突袭",24,[68,22,10,0,0,0],"rsgr",2,5,1.84,3,1,45,2,10,50,40],
+["密集尸群",24,[87,10,3,0,0,0],"ggsg",0,5,1.76,3,1,45,2,10,50,40],
+["步枪掩护",24,[58,22,10,10,0,0],"rgsg",3,5,1.68,2,1,45,2,10,50,40],
 ["两翼夹击",28,[52,26,14,8,0,0],"spsr",2,6,1.61,0,1,50,3,11,50,40],
 ["爆破突袭",30,[60,18,8,6,8,0],"rgsr",4,6,1.53,2,1,50,3,12,50,40],
 ["人海合围",32,[82,10,4,2,2,0],"ggor",0,6,1.45,2,1,50,3,13,50,40],
@@ -900,17 +900,17 @@ if(typeof module!=='undefined')module.exports=Economy
   for(const e of foes)if(!(e.dead>0)&&!e.removed)n++
   return n
  }
- // Reserve the previewed spawns immediately. Extra units are basic soldiers.
+ // Reserve the previewed spawns immediately. Keep the fastest actual batch cadence until the next wave.
  function pacing(n){
   const row=plan(hud.state.wave),limit=Math.min(row[11],cfg.cap-1)
   if(!limit||n<limit)boosting=limit>0
   else if(n>limit)boosting=false
   const pressure=boosting?Math.max(.25,1-n/limit):0
   const extra=Math.round(cfg.batch*row[12]*pressure/100)
-  const gap=Math.max(.5,cfg.gap*(1-row[13]*pressure/100))
+  const gap=Math.min(heldGap,Math.max(.5,cfg.gap*(1-row[13]*pressure/100)))
   return {extra,gap,limit}
  }
- let boosting=false,lastBatch=0
+ let boosting=false,lastBatch=0,heldGap=Infinity
  function enemyRow(e){
   const id=e.major?(e.skill==='general'?7:6):e.skill?kinds.indexOf(e.skill):+!!e.type
   return Balance.enemies[id]||Balance.enemies[+!!e.type]
@@ -932,7 +932,7 @@ if(typeof module!=='undefined')module.exports=Economy
    if(form==='pair')angle=Math.min(hero.x,1-hero.x)*W>Math.min(hero.y,1-hero.y)*H?0:Math.PI/2
   }
   for(let i=0;i<Math.min(amount,left);i++){
-   const kind=reinforce?'normal':pick(w,i===0&&spawned<2)
+   const kind=pick(w,!reinforce&&i===0&&spawned<2)
    const e={x:0,y:0,type:+(kind==='helmet'||kind==='heavy'),skill:['normal','helmet'].includes(kind)?null:kind,hit:0,appearAt:t+delay}
    e.maxHp=e.hp=Math.max(1,Math.round(health(w,e)*mult('hp')))
    const globalSlot=!reinforce&&(!lab||cfg.pattern==='auto')&&i>=Math.min(amount,left)-plan(w)[8]
@@ -945,15 +945,15 @@ if(typeof module!=='undefined')module.exports=Economy
   foes=[];shots=[];enemyFire.length=0;kills=spawned=0
   encounter.spawn(hud.state.wave,lab&&cfg.kind!=='mix')
   spawned=foes.length
-  boosting=false;lastBatch=t;batch(cfg.initial-spawned,.85);follow=t+Math.min(.62,cfg.gap*.5)
+  boosting=false;heldGap=Infinity;lastBatch=t;batch(cfg.initial-spawned,.85);follow=t+Math.min(.62,cfg.gap*.5)
  }
  function tick(dt,now){
   if(dt&&t+.72<hud.state.until){
    const {gap,extra}=pacing(count())
    const next=lastBatch+gap
    if(t>=next){
-    batch(cfg.batch,.72)
-    if(extra)batch(extra,.72,!lab||cfg.kind==='mix')
+    batch(cfg.batch+extra,.72)
+    heldGap=gap
     lastBatch=Math.max(next,t-dt)
     pacing(count())
    }
@@ -1011,7 +1011,7 @@ if(typeof module!=='undefined')module.exports=Economy
    const label=document.createElement('label')
    label.innerHTML='<span></span><input type="range" aria-label="'+title+'" min="'+min+'" max="'+max+'" step="'+by+'" value="'+cfg[k]+'">'
    const input=label.lastChild
-   input.oninput=()=>{cfg[k]=+input.value;label.firstChild.textContent=title+' '+cfg[k]+(k==='gap'?' 秒':max>=250?'%':'');if(k==='gap')lastBatch=t}
+   input.oninput=()=>{cfg[k]=+input.value;label.firstChild.textContent=title+' '+cfg[k]+(k==='gap'?' 秒':max>=250?'%':'');if(k==='gap'){lastBatch=t;heldGap=Infinity}}
    input.oninput();grid.append(label)
    if(k==='wave')input.onchange=()=>{
     for(const [key,value] of Object.entries({...pace(cfg.wave),cap:plan(cfg.wave)[1]})){
