@@ -911,6 +911,17 @@ if(typeof module!=='undefined')module.exports=Economy
   return {extra,gap,limit}
  }
  let boosting=false,lastBatch=0,heldGap=Infinity
+ let filling=false,nextFill=0
+ function refill(){
+  const n=count(),limit=Math.min(plan(hud.state.wave)[11],cfg.cap)
+  if(!limit||n>=cfg.cap){filling=false;return}
+  if(!filling&&n<limit){filling=true;nextFill=t}
+  if(filling&&t>=nextFill){
+   batch(2,.72,true,true)
+   nextFill=t+.16
+   if(count()>=cfg.cap)filling=false
+  }
+ }
  function enemyRow(e){
   const id=e.major?(e.skill==='general'?7:6):e.skill?kinds.indexOf(e.skill):+!!e.type
   return Balance.enemies[id]||Balance.enemies[+!!e.type]
@@ -920,7 +931,7 @@ if(typeof module!=='undefined')module.exports=Economy
   const growth=x=>Math.min(x,5)*a+Math.max(0,Math.min(x,10)-5)*b+Math.max(0,x-10)*c
   return hp+growth(Math.max(start,w))-growth(start)
  }
- function batch(amount,delay,reinforce=false){
+ function batch(amount,delay,reinforce=false,near=false){
   const left=cfg.cap-count()
   if(left<=0)return
   const w=hud.state.wave,form=lab&&cfg.pattern!=='auto'?cfg.pattern:pattern(w,30*(1-(hud.state.until-t)/duration(w)))
@@ -936,7 +947,7 @@ if(typeof module!=='undefined')module.exports=Economy
    const e={x:0,y:0,type:+(kind==='helmet'||kind==='heavy'),skill:['normal','helmet'].includes(kind)?null:kind,hit:0,appearAt:t+delay}
    e.maxHp=e.hp=Math.max(1,Math.round(health(w,e)*mult('hp')))
    const globalSlot=!reinforce&&(!lab||cfg.pattern==='auto')&&i>=Math.min(amount,left)-plan(w)[8]
-   placeFoe(e,angle,i,Math.min(amount,left),globalSlot?'map':form)
+   placeFoe(e,angle,i,Math.min(amount,left),near?'random':globalSlot?'map':form)
    foes.push(e);spawned++
   }
  }
@@ -945,11 +956,12 @@ if(typeof module!=='undefined')module.exports=Economy
   foes=[];shots=[];enemyFire.length=0;kills=spawned=0
   encounter.spawn(hud.state.wave,lab&&cfg.kind!=='mix')
   spawned=foes.length
-  boosting=false;heldGap=Infinity;lastBatch=t;batch(cfg.initial-spawned,.85);follow=t+Math.min(.62,cfg.gap*.5)
+  filling=false;boosting=false;heldGap=Infinity;lastBatch=t;batch(cfg.initial-spawned,.85);follow=t+Math.min(.62,cfg.gap*.5)
  }
  function tick(dt,now){
   if(dt&&t+.72<hud.state.until){
    const {gap,extra}=pacing(count())
+   refill()
    const next=lastBatch+gap
    if(t>=next){
     batch(cfg.batch+extra,.72)
@@ -963,6 +975,7 @@ if(typeof module!=='undefined')module.exports=Economy
    if(plan(w)[7])batch(plan(w)[7],.72,true)
    follow+=2*cfg.gap
   }
+  if(filling&&count()>=cfg.cap)filling=false
   if(!lab)return
   if(!dt){stamp=now;frames=0;return}
   frames++
@@ -971,7 +984,7 @@ if(typeof module!=='undefined')module.exports=Economy
    $('waveMeter').textContent=summary()
   }
  }
- function summary(){const n=count(),p=pacing(n);return '在场 '+n+' / '+cfg.cap+(p.limit?'　补怪线 '+p.limit+'　'+(cfg.batch+p.extra)+'只 / '+p.gap.toFixed(2)+'秒':'')+'　击杀 '+kills+'　'+fps+' FPS'}
+ function summary(){const n=count(),p=pacing(n);return '在场 '+n+' / '+cfg.cap+(p.limit?'　补怪线 '+p.limit+(filling?' 连续补兵 ':'　')+(cfg.batch+p.extra)+'只 / '+p.gap.toFixed(2)+'秒':'')+'　击杀 '+kills+'　'+fps+' FPS'}
  function open(end=''){
   joy=null;keys={};finished=!!end
   $('waveSummary').textContent=(end||'波次调试')+' · 已生成 '+spawned+'　击杀 '+kills+'　红星 '+hud.state.coins+'　等级 '+hud.state.level
