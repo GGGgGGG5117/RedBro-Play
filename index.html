@@ -2286,6 +2286,11 @@ function gait(unit,cfg,dt,amount,seed=0){
 // Reuse smaller raster sources at normal battlefield zoom.
 const foeKeys=["rush","rifle","bomb","heavy","gunner","general","mg","saber"],foeStart=imgs.length-foeKeys.length
 const enemyImages=Object.fromEntries(foeKeys.map((key,i)=>[key,imgs[foeStart+i]]))
+function enemyHeight(e){
+ if(e.skill==='general')return 180
+ if(e.skill==='rush'||e.skill==='bomb')return 82
+ return e.major?103:e.skill==='heavy'?91:e.type?69:61
+}
 function enemyBody(e){return enemyImages[e.skill]||imgs[1+e.type]}
 const enemySheets=new WeakMap()
 function sprite(im,x,y,h,f,pose){
@@ -2826,7 +2831,7 @@ if(e.dead>0){
    const p=(.6-e.dead)/.14
    g.save();g.globalAlpha=1-p*p
    if(p<.45)g.filter='brightness(3) saturate(0)'
-   sprite(enemyBody(e),e.x*W+e.pushX*p,e.y*H+e.pushY*p,(e.skill==='general'?150:e.major?103:e.skill==='heavy'?91:e.type?69:61)*eh*(1-.65*p*p),e.x*W>x?1:-1,
+   sprite(enemyBody(e),e.x*W+e.pushX*p,e.y*H+e.pushY*p,enemyHeight(e)*eh*(1-.65*p*p),e.x*W>x?1:-1,
      {angle:Math.sign(e.pushX)*p*.55,up:9*Math.sin(p*PI),squeeze:.16*p,step:0})
    g.restore()
  }
@@ -2872,7 +2877,7 @@ targets.push(e);e.hit=Math.max(0,e.hit-dt)
 if(!e.action?.combo&&e.skill!=="bomb"&&dt&&hurt.contact&&len(e.x*W-x,e.y*H-y)<=touch&&t-(e.lastHit??-Infinity)+1e-8>=hurt.interval){
  e.lastHit=t;takeHit();if(hud.state.ended){g.restore();requestAnimationFrame(frame);return}
 }
-let h=(e.skill==='general'?150:e.major?103:e.skill==='heavy'?91:e.type?69:61)*eh
+let h=enemyHeight(e)*eh
 if(e.hit>.075)g.filter='brightness(3) saturate(0)'
 const walk=gait(e,cfg,dt,step?1:0,i)
 if(e.hit>0){walk.angle+=Math.sign(e.pushX)*e.hit;walk.squeeze+=e.hit*.6}
