@@ -52,6 +52,9 @@ article{overflow:hidden;--u:1}
 #dash,#hold{pointer-events:auto;border:none;background:none;padding:0;box-shadow:none;touch-action:none}
 #dash{right:calc(46px * var(--u));bottom:calc(43px * var(--u))}
 #hold{right:calc(14px * var(--u));top:calc(12px * var(--u));min-width:42px;min-height:42px}
+#notice.wavePassed{top:14%;font:900 calc(var(--u)*36px)/1.2 "Microsoft YaHei",sans-serif;color:#ffebae;letter-spacing:.12em;white-space:nowrap;text-shadow:0 3px #491e0b,0 0 6px #281400;animation:passIn .2s ease-out}
+#notice.wavePassed:before,#notice.wavePassed:after{content:"";display:inline-block;width:1.25em;height:4px;border-block:1px solid #eac276;vertical-align:middle;margin:0 .35em;box-shadow:0 1px #3a2317}
+@keyframes passIn{from{opacity:0;transform:translate(-50%,-6px) scale(.9)}to{opacity:1;transform:translate(-50%,0)}}
 #notice{top:15%;left:50%;transform:translateX(-50%);font-weight:bold;color:#ffe199;text-shadow:1px 2px 2px #181412}
 #live{display:none}
 #maps{top:calc(72px * var(--u));right:6px}
@@ -2135,6 +2138,7 @@ const icon=new Image()
 icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="-30 -30 60 60"><defs><radialGradient id="shine"><stop stop-color="#ffbf48"/><stop offset="1" stop-color="#ff740000"/></radialGradient></defs>'+dot(0,0,30,'url(#shine)')+star+'</svg>')
 const state={};party.bind(state)
 function reset(){
+ $('notice').classList.remove('wavePassed')
  tunnel.reset();rescue.reset();party.reset();Object.assign(state,{bagCounts:{},itemBonus:{},aidCount:0,hornUntil:0,toolWave:-1,quilts:0,trophies:0,crowd:0,scoutActive:false,scoutStart:Infinity,armorUntil:0,radioUntil:0,exitUntil:0,telegraphWave:0,shovel:0,shovelWave:0,remaining:0,brokenShovel:0,ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],blueprints:[],wrench:0,broken:0,salve:0,kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,bossLoot:null,rareKit:0,rareSalve:0,coinCarry:0,reserve:0,sweep:null,doubleAt:-10,xp:0,level:1,wave:1,until:waves.duration(1),ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
  showGroup(0)
 }
@@ -2430,9 +2434,11 @@ function sweep(now){
  if(!state.sweep){
   if(!state.stars.length||!document.body.classList.contains('battle'))return false
   state.sweep={start:now}
+  $('notice').textContent='通过'
+  $('notice').classList.add('wavePassed')
   joy=null;keys={}
  }
- const progress=Math.min(1,(now-state.sweep.start)/600)
+ const progress=Math.min(1,(now-state.sweep.start)/1350)
  const unit=state.unit
  const tx=48*unit/S,ty=129*unit/S
  g.drawImage(BG,0,0,W,H)
@@ -2448,8 +2454,12 @@ function sweep(now){
  $('gauge').style.opacity=1
  set('coins',state.coins)
  showReserve(state.reserve+arrived)
- $('notice').textContent='本波结束'
+ 
  if(progress===1){
+  state.sweep.arrivedAt??=now
+  if(now-state.sweep.arrivedAt<500)return true
+  $('notice').classList.remove('wavePassed')
+  $('notice').textContent=''
   state.sweep=null
   drops(0,0,0)
  }
