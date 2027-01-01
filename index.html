@@ -2466,8 +2466,7 @@ function drops(dt,x,y){
   if(party.guests.length){party.dismiss();updateStats()}Economy.settle(state);state.coins=R.settle(state.shared,state.coins)}if(t>=state.until&&document.body.classList.contains("battle")){tunnel.finish(state);rescue.finish(state,updateStats,()=>rescue.bossReward(state,updateStats,()=>campaign.active&&state.wave>=20?campaign.finish(true):beginRewards()));return} if(t>=state.until){state.wave++;state.until+=waves.duration(state.wave)}
  for(let i=state.stars.length-1;i>=0;i--){
    const item=state.stars[i],dx=x-item.x*W,dy=y-item.y*H,d=len(dx,dy)
-   if(dt&&(d<R.pickup(state.stats)||t-item.born>2.6))item.pull=true
-   if(item.pull&&dt){
+   if(dt&&d<=R.pickup(state.stats)){
      if(d<=Math.max(24,dt*900)){collect(item);state.stars.splice(i,1);continue}
      item.x+=dx/d*dt*900/W;item.y+=dy/d*dt*900/H
    }
