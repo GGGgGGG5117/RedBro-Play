@@ -1196,6 +1196,146 @@ const campaign=(()=>{
  document.body.append(layer)
  const css=document.createElement('style')
  css.textContent=`
+#sortie .file :where(main,header,footer,section,article,aside,nav,canvas,b,label,small,h1,button){all:revert}
+#sortie .file *{box-sizing:border-box}
+#sortie .file main{position:absolute;top:50vh;left:50vw;width:1200px;height:600px;padding:20px 46px;background:radial-gradient(ellipse at 35% 35%,#545741,#22271f 89%);overflow:hidden;isolation:isolate}
+#sortie .file header,#sortie .file footer,#sortie .file .row,#sortie .file article,#sortie .file nav,#sortie .file .guns{display:flex;align-items:center;justify-content:space-between}
+#sortie .file header{height:58px;margin-bottom:17px}
+#sortie .file header b{font:900 35px SimSun;letter-spacing:6px;text-shadow:1px 2px #151410}
+#sortie .file header b:before,#sortie .file header b:after{content:"";display:inline-block;width:120px;height:5px;border-block:1px solid #bc9c65;vertical-align:middle;margin:0 22px}
+#sortie .file small{font:700 16px Consolas,"Microsoft YaHei";letter-spacing:1px;color:#cbc2a0}
+#sortie .file header>*:not(b){width:150px}
+#sortie .file header small{text-align:right}
+#sortie .file article{height:322px;background:#23261ef5;border:2px solid #a89060;box-shadow:0 5px 14px #1118,inset 0 0 0 4px #171a14;border-radius:7px;padding:17px 26px 17px 17px}
+#sortie .file figure{margin:0;width:292px;height:282px;background:radial-gradient(#f4e2b8,#bfa371);position:relative;overflow:hidden;transform:rotate(-1.5deg);border:6px solid #e3cda2;box-shadow:1px 4px 9px #0009}
+#sortie .file figure img{position:absolute;height:79%;width:90%;object-fit:contain;left:5%;top:12%;filter:drop-shadow(1px 6px 0 #39241933)}
+#sortie .file figure em{position:absolute;top:8px;left:10px;font:900 16px Consolas;color:#654d32}
+#sortie .file figure i{position:absolute;right:9px;bottom:8px;border:3px double #992f20;color:#992f20;transform:rotate(-12deg);padding:2px 6px;font:900 18px SimSun}
+#sortie .file section{width:383px;height:270px;padding:5px 26px 0 0;border-right:1px solid #74694b}
+#sortie .file h1{font:900 36px SimSun;margin:0;color:#ffdf92}
+#sortie .file h1 span{color:#d85439;font-size:27px}
+#sortie .file .row{margin:17px 0;border-block:1px dashed #766d54;padding:11px 0;color:#cfc6aa;font-size:18px}
+#sortie .file strong{color:#ffdb8e;font:900 25px Consolas}
+#sortie .file p{font-size:19px;margin:10px 0;line-height:1.6}
+#sortie .file label{color:#e7bb6a;margin-right:14px}
+#sortie .file aside{width:304px}
+#sortie .file aside>div:first-child{letter-spacing:3px;margin-bottom:12px}
+#sortie .file .guns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#sortie .file .unused,#sortie .file nav .slot{border:2px solid #746b50;background:linear-gradient(#494b3c,#303228);border-radius:5px;position:relative;text-align:center;box-shadow:0 3px #151611}
+#sortie .file .unused{height:87px;font-size:15px}
+#sortie .file .guns img{display:block;margin:4px auto;width:85%;height:52px;object-fit:contain}
+#sortie .file .slot.sel{border-color:#ffda7d;background:linear-gradient(#93703b,#59452b);box-shadow:0 0 0 2px #bc813d,inset 0 0 0 2px #332814}
+#sortie .file .sel:after{content:"✓";position:absolute;right:0;top:0;background:#ffda7d;color:#322915;font:bold 16px Arial;padding:1px 4px;border-radius:0 0 0 5px}
+#sortie .file footer{margin-top:18px;height:139px}
+#sortie .file nav{width:795px;gap:11px}
+#sortie .file nav .slot{flex:1;height:123px;font-size:17px;padding:5px}
+#sortie .file nav img{display:block;height:84px;width:100%;object-fit:contain;margin:0 auto 2px}
+#sortie .file .locked img{filter:brightness(0);opacity:.54}
+#sortie .file .locked{color:#aaa088}
+#sortie .file .locked i{position:absolute;top:39px;left:calc(50% - 12px);background:#d2c39d;width:24px;height:19px;border-radius:3px;color:#393528;font:900 15px Arial}
+#sortie .file .locked i:after{content:"";position:absolute;width:11px;height:11px;top:-12px;left:3px;border:3px solid #d2c39d;border-radius:9px 9px 0 0}
+#sortie .file button{border:2px solid #ac9466;border-radius:6px;padding:8px;background:#292c22;color:inherit;font:inherit;box-shadow:0 4px #151611}
+#sortie .file footer button{width:276px;height:78px;font:900 30px SimSun;color:#38230f;background:linear-gradient(#ffe195,#d99b41);border:3px solid #ffe6a9;letter-spacing:4px}
+#sortie .file main{padding:11px 46px}
+#sortie .file header{height:55px;margin-bottom:15px}
+#sortie .file header small{width:180px!important}
+#sortie .file header button{width:180px!important}
+#sortie .file article{position:relative;height:292px;padding:18px 39px 18px 51px;color:#3f3325;background:linear-gradient(90deg,#bea477 0%,#ebd5a7 5%,#e6d0a2 63%,#dcc18f);border:1px solid #957648;border-radius:2px;box-shadow:inset 0 0 25px #81501c50,0 5px #8f784e,0 8px #d5b880,0 11px 15px #0009}
+#sortie .file article:before{content:"";position:absolute;inset:10px 12px 10px 36px;border:4px double #77603d;pointer-events:none}
+#sortie .file article:after{content:"";position:absolute;left:19px;width:5px;top:37px;bottom:37px;background:linear-gradient(#6b5037,#a98257,#5b432d);box-shadow:2px 0 #f5dfab}
+#sortie .file figure{width:238px;height:237px;border:7px solid #f8eac7;transform:rotate(-3deg);box-shadow:1px 3px 7px #48290080}
+#sortie .file figure svg{transform:scale(.82);transform-origin:top left}
+#sortie .file figure i{display:none}
+#sortie .file figure em{display:none}
+#sortie .file section{width:385px;height:226px;border-right:1px dashed #756341;padding:0 27px 0 0}
+#sortie .file aside{width:320px;height:222px;position:relative}
+#sortie .file h1{color:#30291d;font-size:38px;margin:11px 0 13px}
+#sortie .file article small{color:#7a5e3c}
+#sortie .file article label{color:#765735;font:900 19px SimSun}
+#sortie .file article strong{color:#3b3022}
+#sortie .file .entry{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #957c54;padding:10px 0;font-size:19px}
+#sortie .file .tag{display:inline-block;color:#f8e6b9;background:#8b3024;padding:4px 11px;letter-spacing:3px;font:900 17px SimSun}
+#sortie .file aside p{line-height:34px;font-size:20px;background:repeating-linear-gradient(transparent 0 33px,#ab9267 33px 34px);margin:7px 0}
+#sortie .file .seal{position:absolute;right:0;bottom:-2px;transform:rotate(-10deg);font:900 21px SimSun;letter-spacing:4px;color:#a13525;border:5px double;padding:6px;opacity:.83}
+#sortie .file .pin{position:absolute;top:-5px;left:78px;width:22px;height:64px;border:4px solid #564e40;border-radius:15px;transform:rotate(7deg);box-shadow:2px 1px 2px #221c1480,inset 1px 1px #fff9}
+#sortie .file .pin:after{content:"";position:absolute;left:4px;top:10px;height:39px;width:6px;border:2px solid #706353;border-top:0;border-radius:6px}
+#sortie .file .hole{position:absolute;left:14px;width:15px;height:15px;border-radius:50%;background:#261d11;border:3px solid #927249}
+#sortie .file footer{display:block;margin-top:20px;height:auto}
+#sortie .file nav{width:100%;display:grid;grid-template-columns:repeat(15,1fr);gap:8px}
+#sortie .file nav .slot{height:67px;padding:2px}
+#sortie .file nav img{height:59px}
+#sortie .file .locked{background:#23251e;box-shadow:inset 0 2px 6px #0d0d09;border-color:#555642}
+#sortie .file .locked i{top:30px;opacity:.64;width:22px;left:calc(50% - 11px)}
+#sortie .file .locked i:after{left:3px;width:10px}
+#sortie .file .sel:after{font-size:12px!important}
+#sortie .file .line{display:flex;align-items:center;justify-content:space-between;height:57px}
+#sortie .file .line b{letter-spacing:4px}
+#sortie .file .line button{height:47px;width:241px;font:bold 21px "Microsoft YaHei";padding:0;letter-spacing:2px}
+#sortie .file .line small{margin-left:14px}
+#sortie .file .line span{height:5px;border-block:1px solid #847450;flex:1;margin:0 22px}
+#sortie .file figure img{inset:0;width:100%;height:100%}
+#sortie .file section{width:430px;height:245px;padding-right:12px}
+#sortie .file section h1{font-size:31px;margin:0 0 6px}
+#sortie .file section small{margin-left:70px;font-size:15px}
+#sortie .file aside{width:290px;height:238px}
+#sortie .file section ul{font-size:17px;line-height:27px;margin:5px 0;padding-left:21px}
+#sortie .file li b,#sortie .file aside p b{color:#326022}
+#sortie .file li em{font-style:normal;color:#993721}
+#sortie .file aside p{font-size:18px}
+#sortie .file aside .seal{bottom:5px;font-size:18px}
+#sortie .file section{position:relative}
+#sortie .file section ul{height:163px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;margin-right:17px;scroll-snap-type:y proximity}
+#sortie .file li{scroll-snap-align:start}
+#sortie .file #track{position:absolute;right:13px;top:77px;width:5px;background:#8e623933;border-radius:5px;height:159px}
+#sortie .file #track div{background:#856443;border-radius:4px}
+#sortie .file #fileHint{position:absolute;right:13px;top:48px;font-size:14px;color:#795330}
+#sortie .file .line button{position:relative;isolation:isolate;border:none;border-radius:2px;background:linear-gradient(100deg,#c5a268,#f6e1af 26%,#e9c98c);box-shadow:0 3px 0 #976c38,2px 5px 6px #15110999;font:900 24px SimSun;letter-spacing:6px;color:#862e1c;padding-left:49px;text-shadow:.5px 0 currentColor;transform:rotate(-1deg);height:45px}
+#sortie .file .line button:before{content:"";position:absolute;inset:4px;border:3px double #942f21}
+#sortie .file .line button i{position:absolute;left:16px;top:1px;font:25px/37px Arial;width:43px;height:43px;letter-spacing:0;border:4px double #aa3724;border-radius:50%;color:#aa3724;background:#ebd09a;transform:rotate(-13deg)}
+#sortie .file .line button:after{content:"";position:absolute;top:0;bottom:0;right:15px;border-left:2px dotted #9b532d99}
+
+
+#sortie .file {position:absolute;inset:0;background:#22251c;overflow:hidden;font:bold 21px "Microsoft YaHei",sans-serif;color:#f4e6bf}
+#sortie .file main{margin:0;display:block;transform:translate(-50%,-50%) scale(var(--fit));text-align:left}
+#sortie .file header,#sortie .file footer{background:none;padding:0}
+#sortie .file header small{display:block}
+#sortie .file header{display:flex!important}
+#sortie .file footer,#sortie .file aside{display:block!important}
+#sortie .file button{cursor:pointer;font:inherit}
+#sortie .file .line button{font:900 23px SimSun;letter-spacing:6px}
+#sortie .file section{display:block}
+#sortie .file canvas{position:static}
+#sortie .file .slot{padding:2px!important}
+#sortie .file nav.roles{grid-template-columns:repeat(15,1fr);gap:8px}
+#sortie .file header b{font-size:35px;margin:0}
+#sortie .file header button{font:inherit;padding:8px}
+#sortie .file aside{display:block;background:none;max-height:none;overflow:visible;padding:0;border:0}
+#sortie .file aside small{display:inline}
+#sortie .file section{margin:0;background:none}
+#sortie .file h1{font:900 31px SimSun,serif;transform:none;text-shadow:none;color:#30291d;margin:0 0 6px}
+#sortie .file aside h1{font-size:29px;margin:10px 0}
+#sortie .file nav{height:auto;padding:0;margin:0}
+#sortie .file .slot{width:auto;min-width:0;display:block}
+#sortie .file .slot img{width:100%;max-width:100%;height:59px;margin:auto}
+#sortie .file .slot.locked{background:#23251e;border:2px solid #555642}
+#sortie .file .slot.sel{border:2px solid #ffda7d;box-shadow:0 0 0 2px #bc813d}
+#sortie .file .line button:disabled{filter:grayscale(1);opacity:.7;cursor:default}
+#sortie .file ul{touch-action:pan-y;overflow:auto}
+#sortie .file figure canvas{display:block;width:100%;height:100%}
+#sortie .file [hidden]{display:none}
+#sortie .file .line button{transform:none;cursor:pointer;width:250px;height:46px;border:2px solid #f6cb80;border-radius:7px;background:linear-gradient(#cf4d35,#a72d20 55%,#94251d);color:#fff0cb;font:900 23px "Microsoft YaHei";letter-spacing:3px;padding:0 0 1px 6px;text-shadow:0 2px #641813;box-shadow:0 3px #692018,0 5px 3px #100c08aa,inset 0 2px #ffffff33,inset 0 -2px #63171066;touch-action:manipulation}
+#sortie .file .line button i{left:0;top:3px;width:46px;height:36px;line-height:36px;background:none;transform:none;border:0;border-right:1px solid #ffc98288;border-radius:0;color:#ffda85}
+#sortie .file .line button:before{display:none}
+#sortie .file .line button:after{top:13px;right:19px;width:12px;height:12px;border:solid #ffe2a4;border-width:4px 4px 0 0;transform:rotate(45deg);border-radius:1px}
+#sortie .file .line button:hover{filter:brightness(1.09)}#sortie .file .line button:active{transform:translateY(3px);box-shadow:inset 0 3px 6px #4b140dbb;filter:brightness(.92)}
+
+#sortie .file .slot{height:67px!important}
+#sortie .file footer{margin-top:16px}
+#sortie .armory{max-width:90vw;width:min(94vw,145vh);font-size:min(2.3vw,4.6vh)}
+#sortie .armory .guns{margin:.7em 0}
+#sortie .armory .guns img{height:15vh}
+#sortie .armory small{font-size:.77em}
+
  #sortie:not([hidden]){position:fixed;inset:0;display:grid;place-items:center;z-index:500;background:linear-gradient(100deg,#14160fea,#241b13a8),var(--land) center/cover;color:#ffedc7;font: bold clamp(13px,3.7vh,19px)/1.4 "Microsoft YaHei",sans-serif;overflow:auto;padding:12px max(14px,env(safe-area-inset-left)) 12px max(14px,env(safe-area-inset-right))}
  #sortie button,#recruit button{cursor:pointer}
  #sortie button{font:inherit;border:2px solid #907348;border-radius:6px;background:#343528;color:#ffe1a2;padding:.6em 1.2em;box-shadow:0 3px #16150e}
@@ -1256,24 +1396,85 @@ const campaign=(()=>{
   show('<div class="home"><div><div class="eyebrow">★　生存挑战　/　20 波</div><h1>游击兄弟</h1><button class="deploy" id="prepare">准备出战　▶</button></div><img src="'+window.rolePortrait('soldier')+'"></div>')
   $('prepare').onclick=prepare
  }
- function prepare(){
-  const def=party.roles[role],locked=!accessible(role)
-  show('<div class="box"><div class="bar"><b>选择战士</b><span>'+(locked?'营救并招募该角色，存活至通关解锁':lab?'全角色试用 · 不保存解锁':'初始武器 · 任选一把')+'</span></div><div class="choices"><div class="roles"></div><div><div class="brief"><b>'+def.skill+' · '+def.cool+' 秒冷却</b>　'+briefs[role]+'</div><div class="guns"></div></div></div><div class="bar"><button id="backHome">返回</button><small id="gunInfo"></small><button class="deploy" id="deploy">出发 ▶</button></div></div>')
-  for(const [id,d] of Object.entries(party.roles)){
-   if(id==='testRifle')continue
-   const btn=document.createElement('button')
-   btn.dataset.locked=String(!accessible(id))
-   btn.dataset.role=id
-   btn.innerHTML='<img src="'+window.rolePortrait(id)+'"><span>'+d.name+'<br><small>'+(!accessible(id)?'未解锁':d.capacity+' 槽 · '+(20+(d.traits.hp||0))+' 生命')+'</small></span>'
-   btn.setAttribute('aria-pressed',id===role)
-   btn.onclick=()=>{role=id;weapon=d.starter;prepare()}
-   layer.querySelector('.roles').append(btn)
+
+ const files={
+ soldier:[['初始生命 20，武器槽 6 个','六种初始武器任选其一','无武器类型限制'],'向移动方向快速冲刺，冲刺期间<b>无敌</b>。'],
+ blade:[['<em>仅可装备近战武器</em>','最大生命 <b>+10</b>，初始生命 30','每 10 点最大生命，近战伤害 <b>+1</b>','附近每有 1 名敌人，攻速 <b>+5%</b>','近敌攻速加成上限 <b>+100%</b>','每击杀 5 名敌人，恢复 <b>1 点生命</b>','生命再生加成 <em>减半</em>'],'持续 <b>5 秒</b>，向四周挥砍。<br>攻击速度 <b>+50%</b><br>攻击范围 <b>+50</b>'],
+ sniper:[['<em>仅可装备 1 把直射枪</em>','初始生命 <em>16</em>，攻速 <b>+150%</b>','额外穿透 <b>5 人</b>','总伤害和远程伤害正加成 <b>翻倍</b>','每 10 点额外范围，伤害 <b>+10%</b>','穿透击杀可延续伤害'],'持续 <b>5 秒</b>，射击必定暴击，子弹<b>无限穿透</b>。'],
+ assault:[['移动速度 <b>+15%</b>','攻击范围 <em>−25%</em>','移动时积累攻速，每层 <b>+5%</b>','最多积累 <b>10 层</b>','正移速加成等量转为攻速，最多 <b>+100%</b>'],'持续 <b>5 秒</b>。<br>移动速度 <b>+30%</b><br>攻击速度 <b>+100%</b>'],
+ bomber:[['爆炸范围 <b>+25%</b>','每点正元素伤害增加 <b>4%</b> 爆炸范围','爆炸范围加成上限 <b>150%</b>','爆炸击杀有机会引发连锁爆炸','非爆炸伤害 <em>−60%</em>'],'在 <b>3 秒</b> 内投出 <b>12 枚</b>手榴弹。'],
+ commander:[['开局自带 <b>1 名战友</b>','战友名额 <b>+1</b>','战友救援事件出现概率 <b>+50%</b>','每名战友使全队伤害 <b>+10%</b>','自身伤害 <em>−20%</em>','武器槽仅 <em>2 个</em>'],'召唤 <b>2 名援军</b>，协同作战 <b>10 秒</b>。']
+ }
+ function fitFile(){layer.style.setProperty('--fit',Math.min(innerWidth/1200,innerHeight/600))}
+ window.addEventListener('resize',fitFile)
+ function walking(canvas,id){
+  const ctx=canvas.getContext('2d'),unit={},im=roleImage(id)
+  let prev=performance.now(),offset=0
+  function paint(now){
+   if(!canvas.isConnected)return
+   const dt=Math.min(.05,(now-prev)/1000);prev=now
+   if(BG?.height&&im.naturalWidth){
+    const size=Math.min(BG.width,BG.height)*.52
+    offset=(offset+dt*.35)%2
+    for(let i=0;i<3;i++){
+     ctx.save();ctx.translate((i-offset+(i%2))*336,0);ctx.scale(i%2?-1:1,1)
+     ctx.drawImage(BG,(BG.width-size)/2,(BG.height-size)/2,size,size,0,0,336,336);ctx.restore()
+    }
+    ctx.save();ctx.scale(2.8,2.8);sprite(im,60,65,76,1,gait(unit,tuning[0],dt,1),ctx);ctx.restore()
+   }
+   requestAnimationFrame(paint)
   }
+  requestAnimationFrame(paint)
+ }
+ function prepare(){
+  fitFile()
+  const ids=['soldier','assault','sniper','blade','bomber','commander'],def=party.roles[role],locked=!accessible(role)
+  const [points,skill]=files[role]
+  show(`<div class="file"><main><svg width="1200" height="600" style="position:absolute;inset:0;z-index:-1;opacity:.19"><defs><pattern width="64" height="64" patternUnits="userSpaceOnUse" id="g"><path d="M64 0H0V64" fill="none" stroke="#dec992"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/><path transform="translate(0 0)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(13 10)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(26 20)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(39 30)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(52 40)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(65 50)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(78 60)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(91 70)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(104 80)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(117 90)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(130 100)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(143 110)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(156 120)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(169 130)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(182 140)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(195 150)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(208 160)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(221 170)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(234 180)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(247 190)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(260 200)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(273 210)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/></svg>
+  <header><button id="backHome">‹　返回</button><b>选择战士</b><small>01 选人　›　02 武器</small></header>
+  <article><figure><canvas width="336" height="336"></canvas></figure><div class="pin"></div><div class="hole" style="top:29px"></div><div class="hole" style="bottom:29px"></div>
+  <section><h1>${def.name} <small>甲字第 ${String(ids.indexOf(role)+1).padStart(3,'0')} 号</small></h1>
+  <b class="tag">特点</b><span id="fileHint"></span><div id="track"><div></div></div><ul tabindex="0">${points.map(s=>'<li>'+s+'</li>').join('')}</ul></section>
+  <aside><div><b class="tag">战术特长</b>　<small>冷却 ${def.cool} 秒</small></div><h1>${def.skill}</h1><p>${skill}</p>
+  <div class="seal">${locked?'未解锁':'★ 准予出战'}</div></aside></article>
+  <footer><div class="line"><b>★ 战士名册</b><small>${String(ids.filter(accessible).length).padStart(2,'0')} / 30　${locked?'营救并招募该战士，存活至通关解锁':lab?'全角色试用 · 不保存解锁':''}</small><span></span><button id="confirmRole" ${locked?'disabled':''}><i>★</i>确定出战</button></div>
+  <nav class="roles"></nav></footer></main></div>`)
+  const nav=layer.querySelector('nav')
+  for(let i=0;i<30;i++){
+   const id=ids[i],open=id&&accessible(id),el=document.createElement(id?'button':'div')
+   el.className='slot'+(open?'':' locked')+(id===role?' sel':'')
+   el.innerHTML=open?'<img src="'+window.rolePortrait(id)+'">':'<i>•</i>'
+   if(id){
+    el.dataset.role=id;el.dataset.locked=String(!open)
+    el.setAttribute('aria-label',party.roles[id].name+(open?'':' 未解锁'))
+    el.setAttribute('aria-pressed',String(id===role))
+    el.onclick=()=>{role=id;weapon=party.roles[id].starter;prepare()}
+   }
+   nav.append(el)
+  }
+  const list=layer.querySelector('ul'),track=layer.querySelector('#track'),fileHint=layer.querySelector('#fileHint')
+  function sync(){
+   const max=list.scrollHeight-list.clientHeight
+   fileHint.hidden=track.hidden=max<=1
+   if(max<=1)return
+   const h=159*list.clientHeight/list.scrollHeight
+   track.firstChild.style.height=h+'px'
+   track.firstChild.style.transform='translateY('+((159-h)*list.scrollTop/max)+'px)'
+   fileHint.textContent=list.scrollTop>=max-1?'↑ 向上查看':'↓ 更多特点'
+  }
+  list.onscroll=sync;sync()
+  walking(layer.querySelector('canvas'),role)
+  $('backHome').onclick=home
+  $('confirmRole').onclick=()=>{if(accessible(role))armory()}
+ }
+ function armory(){
+  const def=party.roles[role],locked=!accessible(role)
+  show('<div class="box armory"><div class="bar"><b>选择初始武器</b><span>★ '+def.name+'</span></div><div class="guns"></div><div class="bar"><button id="backHome">‹ 重新选人</button><small id="gunInfo"></small><button class="deploy" id="deploy">出发 ▶</button></div></div>')
   names.slice(0,6).forEach((name,k)=>{
    const b=document.createElement('button')
    b.innerHTML='<img src="'+imgs[k+9].src+'">'+name
    b.setAttribute('aria-pressed',weapon===k);b.disabled=locked||!!def.starts&&!def.starts.includes(k)
-   b.onclick=()=>{weapon=k;prepare()}
+   b.onclick=()=>{weapon=k;armory()}
    layer.querySelector('.guns').append(b)
   })
   const stats=CharacterRules.build({},{},{},def.traits)
@@ -1284,7 +1485,7 @@ const campaign=(()=>{
   $('gunInfo').textContent=nameOfWeapon()+' · 伤害 '+a.damage+' · 间隔 '+(+a.interval.toFixed(2))+' 秒'+(role==='sniper'?' · 穿透 '+(weapon===0?6:5)+' 次':weapon===0?' · 穿透 1 次，次目标 '+Balance.weaponTraits.pierce+'%':'')
   $('deploy').disabled=locked
   if(locked)$('deploy').textContent='未解锁'
-  $('backHome').onclick=home;$('deploy').onclick=start
+  $('backHome').onclick=prepare;$('deploy').onclick=start
  }
  function nameOfWeapon(){return names[weapon]}
  function start(){
@@ -2307,7 +2508,8 @@ function enemyHeight(e){
 }
 function enemyBody(e){return e.turned?enemyImages.turned:enemyImages[e.skill]||imgs[1+e.type]}
 const enemySheets=new WeakMap()
-function sprite(im,x,y,h,f,pose){
+const screenContext=g
+function sprite(im,x,y,h,f,pose,g=screenContext){
  const index=imgs.indexOf(im),player=index===0||(index>=19&&index<foeStart)
  if(!player&&h*S*devicePixelRatio<=144&&im.height>144){
   if(!enemySheets.has(im)){
