@@ -585,6 +585,7 @@ function createParty(rules){
   for(const m of living()){
    const old=m.stats
    const growth=cmd&&!m.main?Object.fromEntries(Object.entries(team.growth).map(([k,v])=>[k,Math.round(v*(1+.5*cmd))])):team.growth
+   if(m.main)m.permanent=rules.build(growth,gear,m.traits,bonus)
    m.stats=rules.build(team.adjust,growth,{damage:cmd*allies*10},gear,m.traits,extra,m.main?{cdr:bonus.cdr||0,haste:bonus.mainHaste||0,damage:(bonus.flag||0)*allies}:{hp:bonus.allyHp||0,speed:bonus.allySpeed||0,haste:bonus.allyHaste||0})
    if(bonus.hpBlade)m.stats.melee+=Math.min(18,Math.floor(m.stats.hp/10))
    if(m.main&&team.scoutActive)m.stats.crit+=bonus.scout||0
@@ -1461,6 +1462,7 @@ const campaign=(()=>{
  #recruit .belt img{width:100%;height:clamp(25px,8.5vh,44px);object-fit:contain;border-radius:4px;padding:2px;border:1px solid #181916}
  #recruit .comparison small{display:block;color:#dec69d;font-size:12px}
  `
+ css.textContent+='#sortie .file .sel:after{left:0;right:auto}#sortie .file #resetUnlock{display:inline-block;width:auto;height:32px;font-size:16px;padding:2px 10px;background:#453933;color:#ffe8aa;border:1px solid #ad9864}'
  document.head.append(css)
  const briefs={
  soldier:'冲刺期间无敌，结束立刻恢复受伤。八种初始武器任选。',
@@ -1528,14 +1530,20 @@ const campaign=(()=>{
   <b class="tag">特点</b><span id="fileHint"></span><div id="track"><div></div></div><ul tabindex="0">${points.map(s=>'<li>'+s+'</li>').join('')}</ul></section>
   <aside><div><b class="tag">战术特长</b>　<small>冷却 ${def.cool} 秒</small></div><h1>${def.skill}</h1><p>${skill}</p>
   <div class="seal">${locked?'未解锁':'★ 准予出战'}</div></aside></article>
-  <footer><div class="line"><b>★ 战士名册</b><small>${String(ids.filter(accessible).length).padStart(2,'0')} / 30　${locked?'营救并招募该战士，存活至通关解锁':lab?'全角色试用 · 不保存解锁':''}</small><span></span><button id="confirmRole" ${locked?'disabled':''}><i>★</i>确定出战</button></div>
+  <footer><div class="line"><b>★ 战士名册</b><small>${String(ids.filter(accessible).length).padStart(2,'0')} / 30　${locked?squad.challenge(role)+'　或招募获救者并带至通关':lab?'全角色试用 · 不保存解锁':''}</small><span></span><button id="confirmRole" ${locked?'disabled':''}><i>★</i>确定出战</button></div>
   <nav class="roles"></nav></footer></main></div>`)
   const nav=layer.querySelector('nav')
+  if(lab){
+   const button=document.createElement('button')
+   button.id='resetUnlock';button.textContent='重置角色进度';button.onclick=squad.clearProgress
+   layer.querySelector('.line small').append(button)
+  }
   for(let i=0;i<30;i++){
    const id=ids[i],open=id&&accessible(id),el=document.createElement(id?'button':'div')
    el.className='slot'+(open?'':' locked')+(id===role?' sel':'')
    el.innerHTML=open?'<img src="'+window.rolePortrait(id)+'">':'<i>•</i>'
    if(id){
+    if(squad.wins.has(id))el.insertAdjacentHTML('beforeend','<strong style="position:absolute;right:0;top:0;color:#ffd369;text-shadow:0 1px 3px #000;font-size:19px">★</strong>')
     el.dataset.role=id;el.dataset.locked=String(!open)
     el.setAttribute('aria-label',party.roles[id].name+(open?'':' 未解锁'))
     el.setAttribute('aria-pressed',String(id===role))
@@ -1659,7 +1667,7 @@ const campaign=(()=>{
  }
  function start(){
   if(!accessible(role)&&(!location.hash||location.hash==="#campaign"))return
-  reset();hud.mode(true);active=true;menu=false;layer.hidden=true
+  reset();squad.begin(mobileEntry&&!lab&&(!location.hash||location.hash==='#campaign'));hud.mode(true);active=true;menu=false;layer.hidden=true
   const def=party.roles[role]
   Object.assign(party.leader,{role,traits:{...def.traits},allowed:def.allowed,capacity:def.capacity})
   if(role==='commander'){
@@ -1681,7 +1689,7 @@ const campaign=(()=>{
  }
  function finish(win){
   const s=hud.state;s.ended=true
-  const earned=win&&active&&s.wave===20&&(!location.hash||location.hash==='#campaign')?squad.unlockSurvivors():''
+  const earned=squad.finishRun(win&&active&&s.wave===20)
   show('<div class="box" style="max-width:480px"><div class="eyebrow">★　战斗结算</div><h2>'+(win?'坚守成功':'战斗失败')+'</h2><p>'+earned+'</p><p>第 '+s.wave+' 波　等级 '+s.level+'　红星 '+s.coins+(s.rareKit?'　稀有急救包':s.rareSalve?'　稀有药膏':'')+'</p><div class="bar"><button id="homeAgain">返回主菜单</button><button class="deploy" id="retry">再来一局</button></div></div>')
   $('homeAgain').onclick=home;$('retry').onclick=start
  }
@@ -1785,15 +1793,64 @@ const tunnel=(()=>{
 })()
 
 ;const squad=(()=>{
- const config={chance:.1,locked:.5}
+ const config={chance:.1,locked:.1}
  const forced=wave=>wave===5&&['#ally','#full'].includes(location.hash)
  const key='redbro.unlocked.1'
- const unlocked=new Set(['soldier','assault','blade'])
- try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))unlocked.add(id)}catch{}
- function choose(){
-  const ids=Object.keys(party.roles),weight=id=>unlocked.has(id)?1:config.locked
-  let roll=Math.random()*ids.reduce((v,id)=>v+weight(id),0)
-  return ids.find(id=>(roll-=weight(id))<0)||ids[0]
+ const progressKey='redbro.challenges.1'
+ const unlocked=new Set(['soldier','blade'])
+ const targets={assault:['常驻移速',50,'%'],sniper:['常驻暴击率',80,'%'],bomber:['全队爆炸击杀',1000,''],commander:['救援战友',20,'']}
+ const scores={},wins=new Set()
+ try{
+  const old=JSON.parse(localStorage.getItem(key)||'[]')
+  if(Array.isArray(old))for(const id of old)if(Object.hasOwn(targets,id))unlocked.add(id)
+  const data=JSON.parse(localStorage.getItem(progressKey)||'{}')
+  for(const id in targets)if(Number.isFinite(data[id]))scores[id]=data[id]
+  if(Array.isArray(data.wins))for(const id of data.wins)wins.add(id)
+ }catch{}
+ let active=false,gained=[],failed=false
+ function save(){
+  try{
+   localStorage.setItem(key,JSON.stringify([...unlocked]))
+   localStorage.setItem(progressKey,JSON.stringify({...scores,wins:[...wins]}))
+   failed=false
+  }catch{failed=true}
+ }
+ function challenge(id){
+  const [name,n,unit]=targets[id]
+  return name+' '+(scores[id]||0)+unit+' / '+n+unit
+ }
+ function begin(formal){active=formal;gained=[]}
+ function grant(id){
+  if(!Object.hasOwn(targets,id)||unlocked.has(id))return
+  unlocked.add(id);gained.push(party.roles[id].name)
+  const tip=document.createElement('div')
+  tip.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#302a1e;color:#ffdb85;border:1px solid #ccaa64;z-index:99999;pointer-events:none;white-space:nowrap'
+  tip.textContent='★ 已解锁 '+gained.join('、')
+  document.getElementById('roleTip')?.remove();tip.id='roleTip';document.body.append(tip)
+  setTimeout(()=>tip.remove(),2400)
+ }
+ function record(id,value){
+  if(!active||unlocked.has(id))return
+  const prev=scores[id]||0,n=targets[id][1]
+  const next=Math.min(n,value??prev+1)
+  if(!(next>prev))return
+  scores[id]=next
+  if(next>=n)grant(id)
+  save()
+ }
+ function checkStats(s){
+  if(!active||!s)return
+  record('assault',s.speed);record('sniper',s.crit)
+ }
+ function choose(roll=Math.random(),pick=Math.random()){
+  const ids=Object.keys(party.roles).filter(id=>id!=='testRifle')
+  const pool=ids.filter(id=>unlocked.has(id)===(roll>=config.locked))
+  const options=pool.length?pool:ids
+  return options[Math.floor(pick*options.length)]
+ }
+ function clearProgress(){
+  if(location.hash!=='#roles'||!confirm('清空角色解锁、挑战进度和通关星标？'))return
+  localStorage.removeItem(key);localStorage.removeItem(progressKey);location.reload()
  }
  function lab(){
   if(!forced(5))return
@@ -1806,14 +1863,15 @@ const tunnel=(()=>{
    hud.updateStats()
   }
  }
- function unlockSurvivors(){
-  const gained=[]
-  for(const m of party.members)if(m.rescued&&!m.dead&&!unlocked.has(m.role)&&m.role!=='testRifle'){
-   unlocked.add(m.role);gained.push(party.roles[m.role].name)
+ function finishRun(win){
+  if(!active)return ''
+  active=false
+  if(win){
+   wins.add(party.leader.role)
+   for(const m of party.members)if(m.rescued&&!m.dead)grant(m.role)
   }
-  if(!gained.length)return ''
-  try{localStorage.setItem(key,JSON.stringify([...unlocked]))}catch{return '本次解锁（保存失败） '+gained.join('、')}
-  return '已解锁 '+gained.join('、')
+  save()
+  return (gained.length?'已解锁 '+gained.join('、'):'')+(failed?' 进度保存失败':'')
  }
  function resolveOverflow(state,update,resume){
   if(party.members.length<=party.limit()){state.shopping=false;resume();return}
@@ -1944,7 +2002,7 @@ const tunnel=(()=>{
    g.strokeText(tag,u-33,v-42);g.fillText(tag,u-33,v-42);g.restore()
   }
  }
- return {unlockSurvivors,labels,config,lab,choose,unlocked,forced,recruit,follow}
+ return {begin,finishRun,checkStats,blastKill:()=>record('bomber'),savedAlly:()=>record('commander'),wins,challenge,clearProgress,labels,config,lab,choose,unlocked,forced,recruit,follow}
 })()
 
 ;function grantRescueAid(s){
@@ -2044,6 +2102,7 @@ const rescue=(()=>{
   if(p?.phase==='waiting')p.phase='lost'
   if(p?.phase!=='carried')return resume()
   p.phase='saved';grantRescueAid(s);if(s.itemBonus.quilt){s.quilts=Math.min(4,(s.quilts||0)+1);hud.updateStats()}s.coins+=s.itemBonus.saveCoin||0;s.shopping=true;joy=null;keys={}
+  if(p.role)squad.savedAlly()
   if(p.role)return squad.recruit(p.role,s,update,resume)
   const key=p.job==='郎中'?'salve':'wrench'
   const pool=key==='wrench'?hud.availablePlans():[]
@@ -2270,6 +2329,7 @@ window.statLine=([name,value])=>{
 }
 function updateStats(){
  party.recalc(state,t)
+ squad.checkStats(party.leader.permanent)
  for(const input of $('attrList').querySelectorAll('input')){
   input.value=state.adjust[input.name]||0
   input.previousElementSibling.textContent=displayStat(input.name)
@@ -3058,6 +3118,7 @@ function weaponBlast(b,targets,u,v,blastSize){
   if(e.dead>0||e.appearAt>t)return
   impact(e,amount,x,y,b.owner,b.critical)
   if(!(e.dead>0))return
+  squad.blastKill()
   if(allowItem&&bonus.chainBlast&&Math.random()*100<bonus.chainBlast)queue.push({e,amount:Math.max(1,Math.round(amount*.5)),radius:60,depth,item:true})
   if(b.owner?.role==='bomber'&&depth<5&&Math.random()<.4)queue.push({e,amount:Math.max(1,Math.round(amount*.6)),radius:blastSize,depth:depth+1})
  }
@@ -3334,7 +3395,7 @@ function drawMines(dt){
   const near=e=>!(e.dead>0)&&!e.job&&e.appearAt<=t&&len(e.x*W-x,e.y*H-y)
   if(dt&&foes.some(e=>{const d=near(e);return d!==false&&d<=30})){
    const radius=80*(1+(hud.state.itemBonus.cross||0)/100);m.used=true;emitBlast(x,y,radius);cue('blast',155,32,.21,.13)
-   for(const e of foes){const d=near(e);if(d!==false&&d<=radius)impact(e,40,x,y)}
+   for(const e of foes){const d=near(e);if(d!==false&&d<=radius&&!(e.dead>0)){impact(e,40,x,y);if(e.dead>0)squad.blastKill()}}
    continue
   }
   g.save();g.translate(x,y);g.lineWidth=3;g.strokeStyle='#1b1916'
