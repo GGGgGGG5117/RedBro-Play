@@ -861,7 +861,7 @@ const Economy=(()=>{
  function reward(wave,skill){
   const bonus=skill==='general'?50:skill==='gunner'?10:0
   const value=[70,75,51,51,55,57,56,56,55,54,42,40,38,36,34,30,28,25,23,100]
-  return {cents:(value[wave-1]??100)+100*bonus,baseXP:1}
+  return {cents:value[wave-1]??100,bonus,baseXP:1}
  }
  function credit(s,item){
   const cents=(s.coinCarry||0)+(item.cents??100)
@@ -869,7 +869,10 @@ const Economy=(()=>{
   s.coinCarry=cents%100
  }
  function collect(s,item,earned){
-  credit(s,item)
+  if(s.reserve>0){
+   s.reserve--
+   credit(s,{cents:2*(item.cents??100)})
+  }else credit(s,item)
   let xp=Math.round(s.xp*100)+earned,levels=0
   while(xp>=needed(s.level)*100){
    xp-=needed(s.level)*100
@@ -879,7 +882,7 @@ const Economy=(()=>{
   return levels
  }
  function settle(s){
-  for(const item of s.stars)credit(s,item)
+  s.reserve=(s.reserve||0)+s.stars.length
   s.stars.length=0
  }
  return {needed,reward,collect,settle}
@@ -2102,7 +2105,10 @@ const bolt=(x,y)=>group(x,y,dot(0,1,3.8,dark)+dot(0,0,3,brass)+path('M-1 1L1 -1'
 const ticks=(r,n)=>rep(n,i=>group(0,0,path('M0 -'+r+'v'+(i%3?3:6),'none',paper,1.6),1,i*360/n))
 const tag=(id,html)=>'<g id="'+id+'">'+html+'</g>'
 const svg=(id,w,h,html)=>'<svg id="'+id+'" viewBox="0 0 '+w+' '+h+'" style="width:calc(var(--u)*'+w+'px)">'+html+'</svg>'
-const gauge=svg('gauge',224,106,group(5,3,
+const pouch=tag('reserveBag',group(35,117,
+ path('M-11 -13L-4 -11 1 -15 10 -13 6 -7Q23 10 10 14Q0 18 -11 14Q-21 9 -6 -7Z','#ae8953',ink,2.6)+
+ path('M-8 -7L7 -7M-6 -3L-9 4','none','#523c28',2.5)+group(0,5,star,.43)+tag('reserveCount',txt(33,8,'0',20,cream,'Bahnschrift',3))))
+const gauge=svg('gauge',224,138,pouch+group(5,3,
  box(0,4,214,66,'#231c16',6)+box(0,0,214,66,olive,5,dark,3)+box(4,4,206,58,'none',5,brass,1)+
  box(55,11,148,24,dark,2,brass,1)+group(58,14,tag('lag',box(0,0,142,18,'#ffcf85'))+tag('hp',box(0,0,142,18,'#bd3928')+box(0,0,142,3,'#f2764d')))+
  rep(9,i=>box(71+i*14.3,27,1,5,'#f0c09494'))+tag('hpText',txt(128,29,'100 / 100',17,cream,'Bahnschrift',2,dark))+
@@ -2129,7 +2135,7 @@ const icon=new Image()
 icon.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="-30 -30 60 60"><defs><radialGradient id="shine"><stop stop-color="#ffbf48"/><stop offset="1" stop-color="#ff740000"/></radialGradient></defs>'+dot(0,0,30,'url(#shine)')+star+'</svg>')
 const state={};party.bind(state)
 function reset(){
- tunnel.reset();rescue.reset();party.reset();Object.assign(state,{bagCounts:{},itemBonus:{},aidCount:0,hornUntil:0,toolWave:-1,quilts:0,trophies:0,crowd:0,scoutActive:false,scoutStart:Infinity,armorUntil:0,radioUntil:0,exitUntil:0,telegraphWave:0,shovel:0,shovelWave:0,remaining:0,brokenShovel:0,ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],blueprints:[],wrench:0,broken:0,salve:0,kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,bossLoot:null,rareKit:0,rareSalve:0,coinCarry:0,xp:0,level:1,wave:1,until:waves.duration(1),ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
+ tunnel.reset();rescue.reset();party.reset();Object.assign(state,{bagCounts:{},itemBonus:{},aidCount:0,hornUntil:0,toolWave:-1,quilts:0,trophies:0,crowd:0,scoutActive:false,scoutStart:Infinity,armorUntil:0,radioUntil:0,exitUntil:0,telegraphWave:0,shovel:0,shovelWave:0,remaining:0,brokenShovel:0,ended:false,pending:0,growth:{},adjust:{},stats:null,lastSteal:-Infinity,regenBank:0,shopping:false,capacity:6,tiers:[0,1,0,0,0,0],blueprints:[],wrench:0,broken:0,salve:0,kits:0,helmets:0,kept:[null,null,null,null],rolled:false,coins:0,bossLoot:null,rareKit:0,rareSalve:0,coinCarry:0,reserve:0,sweep:null,doubleAt:-10,xp:0,level:1,wave:1,until:waves.duration(1),ready:0,boost:0,stars:[],notice:0,ax:1,ay:0})
  showGroup(0)
 }
 function mode(on){
@@ -2369,6 +2375,7 @@ function beginRewards(test=false){
 $('hold').onclick=()=>$('stop').click()
 addEventListener('hashchange',()=>mode(location.hash==='#hud'))
 function dash(){
+ if(state.sweep)return
  if(state.ended||state.shopping||paused||t<state.ready)return
  const m=party.leader,def=party.roles[m.role]
  if(['assault','blade','sniper','bomber'].includes(m.role)){
@@ -2397,7 +2404,17 @@ function move(dx,dy){
  if(n>.01&&!paused){state.ax=dx/n;state.ay=dy/n}
  return t<state.boost?[state.vx*3.6,state.vy*3.6]:[dx,dy]
 }
+function drop(e){
+ const {bonus,...item}=Economy.reward(state.wave,e.skill)
+ state.coins+=bonus
+ state.stars.push({x:e.x,y:e.y,born:t,...item})
+}
+function showReserve(n){
+ $('reserveBag').style.display=n||state.sweep?'':'none'
+ if(n||state.sweep)set('reserveCount',n)
+}
 function collect(item){
+ if(state.reserve>0&&t-state.doubleAt>.28)state.doubleAt=t
  if(state.itemBonus.pickCoin&&++state.pickCount<=30&&state.pickCount%10===0)state.coins+=state.itemBonus.pickCoin
  const gained=Economy.collect(state,item,R.xpHundredths(state.shared,item.baseXP??1))
  if(gained){
@@ -2407,6 +2424,36 @@ function collect(item){
   if(document.body.classList.contains('battle'))state.pending+=gained
   state.notice=t+.8
  }
+}
+// Freeze gameplay while the remaining stars travel to the HUD. Credit once, after the flight.
+function sweep(now){
+ if(!state.sweep){
+  if(!state.stars.length||!document.body.classList.contains('battle'))return false
+  state.sweep={start:now}
+  joy=null;keys={}
+ }
+ const progress=Math.min(1,(now-state.sweep.start)/600)
+ const unit=state.unit
+ const tx=48*unit/S,ty=129*unit/S
+ g.drawImage(BG,0,0,W,H)
+ sprite(roleImage(party.leader.role),hero.x*W,hero.y*H,76,face,{step:0,up:0,angle:0,squeeze:0})
+ let arrived=0
+ for(let i=0;i<state.stars.length;i++){
+  const item=state.stars[i],p=Math.min(1,progress/(.55+.45*(i+1)/state.stars.length))
+  if(p>=1){arrived++;continue}
+  const f=p*p*(3-2*p),x=item.x*W,y=item.y*H
+  if(icon.naturalWidth)g.drawImage(icon,x+(tx-x)*f-19,y+(ty-y)*f-19-38*Math.sin(p*Math.PI),38,38)
+ }
+ for(let i=0;i<4;i++)set('digit'+i,'0')
+ $('gauge').style.opacity=1
+ set('coins',state.coins)
+ showReserve(state.reserve+arrived)
+ $('notice').textContent='本波结束'
+ if(progress===1){
+  state.sweep=null
+  drops(0,0,0)
+ }
+ return true
 }
 function drops(dt,x,y){
  if(t>=state.until){
@@ -2424,7 +2471,10 @@ function drops(dt,x,y){
      if(d<=Math.max(24,dt*900)){collect(item);state.stars.splice(i,1);continue}
      item.x+=dx/d*dt*900/W;item.y+=dy/d*dt*900/H
    }
-   if(icon.naturalWidth)g.drawImage(icon,item.x*W-19,item.y*H-19+2*Math.sin(t*5+i),38,38)
+   if(icon.naturalWidth){
+    const size=state.reserve?44:38
+    g.drawImage(icon,item.x*W-size/2,item.y*H-size/2+2*Math.sin(t*5+i),size,size)
+   }
  }
 }
 function render(x,y,dx,dy,m){
@@ -2462,6 +2512,14 @@ function render(x,y,dx,dy,m){
    if(age>=0&&age<.12)el.setAttribute('transform','translate(0 18) scale(1 '+(.24+.76*Math.sin(age/.12*Math.PI/2))+') translate(0 -18)')
    else if(el.hasAttribute('transform'))el.removeAttribute('transform')
  }
+ showReserve(state.reserve)
+ const age2=t-state.doubleAt
+ if(age2>=0&&age2<.36){
+  g.save();g.globalAlpha=Math.min(1,(.36-age2)*7);g.font='bold 25px Arial'
+  g.lineWidth=4;g.strokeStyle='#492611';g.fillStyle='#ffda62'
+  const px=Math.min(W-36,x+26),py=Math.max(25,y-39-55*age2)
+  g.strokeText('×2',px,py);g.fillText('×2',px,py);g.restore()
+ }
  set('wave','第 '+state.wave+' 波');set('coins',state.coins);set('rank',String(state.level).padStart(2,'0'))
  set('hpText',hurt.hp+' / '+(state.stats.hp))
  $('xpFill').setAttribute('transform','scale('+state.xp/Economy.needed(state.level)+' 1)')
@@ -2481,8 +2539,9 @@ function resize(w,h){
  state.unit=Math.max(.62,Math.min(1.55,w/960,h/460))
  arena.style.setProperty('--u',state.unit)
 }
-return {statName:k=>statGroups.flat().find(pair=>pair[1]===k)?.[0]||k,grantPlan,availablePlans,blueprintLab,allocationLab,updateStats,beginRewards,attack,enterShop,state,reset,resize,mode,move,render,drops,drop:e=>state.stars.push({x:e.x,y:e.y,born:t,...Economy.reward(state.wave,e.skill)})}
+return {statName:k=>statGroups.flat().find(pair=>pair[1]===k)?.[0]||k,grantPlan,availablePlans,blueprintLab,allocationLab,updateStats,beginRewards,attack,enterShop,state,reset,resize,mode,move,render,drops,drop,sweep}
 })()
+
 
 
 
@@ -2563,7 +2622,7 @@ foes=[[.16,.35],[.81,.61],[.73,.2],[.24,.77],[.9,.34],[.4,.16]].map(([x,y],i)=>(
 loadout=Array.from({length:12},(_,i)=>i%6);arrange();statusText();if(!$('members').hidden)openMembers()
 }
 function statusText(){$('stop').textContent=paused?'▶ 继续':'Ⅱ 暂停';$('live').textContent=paused?'定格预览':'自动攻击'}
-$('stop').onclick=()=>{paused=!paused;if(paused){joy=null;keys={}}statusText()};$('reset').onclick=reset
+$('stop').onclick=()=>{if(hud.state.sweep)return;paused=!paused;if(paused){joy=null;keys={}}statusText()};$('reset').onclick=reset
 $('guide').onclick=()=>{$('guide').classList.toggle('on',show=!show)}
 $('panel').onclick=()=>{let p=document.querySelector('aside');p.hidden=!p.hidden;$('panel').textContent=p.hidden?'展开设置':'收起设置'}
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').textContent='不支持全屏'}}
@@ -3294,7 +3353,12 @@ if(campaign.menu){last=now;requestAnimationFrame(frame);return}
 if(hud.state.ended){last=now;requestAnimationFrame(frame);return}
 if(!$('members').hidden)renderMembers()
 if(hud.state.shopping){last=now;requestAnimationFrame(frame);return}
-let dt=paused?0:clamp((now-last)/1000,0,.04);last=now;t+=dt
+let dt=paused?0:clamp((now-last)/1000,0,.04);last=now
+if(!waves.lab&&!paused&&(hud.state.sweep||t+dt>=hud.state.until)&&hud.state.stars.length&&document.body.classList.contains('battle')){
+ t=hud.state.until
+ if(hud.sweep(now)){requestAnimationFrame(frame);return}
+}
+t+=dt
 let dx=(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dy=(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0)
 if(joy){dx=(joy.u-joy.x)*S/28;dy=(joy.v-joy.y)*S/28}
 if(joy||dx||dy){if(autoRun)setRun(false)}
