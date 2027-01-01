@@ -1287,6 +1287,19 @@ const campaign=(()=>{
 #sortie .depot aside dt b.down{color:#9e3421}
 #sortie .depot aside dt em{font-size:14px}
 
+#sortie #medals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;height:476px;overflow:auto;touch-action:pan-y;padding:3px 10px 16px 3px;align-content:start}
+#sortie .merit{background:linear-gradient(105deg,#c7a978,#efdaac 45%,#dfc28e);color:#43311f;border:4px double #907047;box-shadow:0 3px 6px #15161099;display:grid;grid-template-columns:84px 1fr;align-items:center;font:700 18px/1.45 SimSun;padding:9px 14px 9px 0;min-height:137px}
+#sortie #medals .merit strong{color:#392718!important;font:900 24px SimSun}
+#sortie #medals .merit small,#sortie #medals .merit b{float:right;color:#833421!important;opacity:1;font:900 16px/1.5 SimSun}
+#sortie .merit small{border:2px solid;padding:0 5px;transform:rotate(-5deg)}
+#sortie .meter{height:7px;background:#aa8e5d;margin:8px 0 4px}
+#sortie .meter i{display:block;height:100%;background:#596032}
+#sortie .medal{margin:auto;position:relative;width:61px;padding-top:23px}
+#sortie .medal:before{content:"";position:absolute;top:0;left:9px;width:43px;height:40px;background:linear-gradient(90deg,#822f23 14%,#e7be73 14% 23%,#943d30 23% 77%,#e7be73 77% 86%,#822f23 86%);border-top:5px solid #7b5834}
+#sortie .medal span{position:relative;display:grid;place-items:center;height:61px;border-radius:50%;background:var(--metal);border:5px double #493520;color:#48311e;font:bold 32px Georgia;box-shadow:0 3px #704b29,inset 2px 3px 3px #fff5}
+#sortie #honors{display:block;margin:12px auto 0;width:100%;letter-spacing:4px}
+#sortie .report{max-height:30vh;overflow:auto;touch-action:pan-y;line-height:1.55}
+
 
 #sortie .file :where(main,header,footer,section,article,aside,nav,canvas,b,label,small,h1,button){all:revert}
 #sortie .file *{box-sizing:border-box}
@@ -1485,10 +1498,21 @@ const campaign=(()=>{
   menu=true;layer.hidden=false;joy=null;keys={}
   layer.innerHTML=html
  }
+ function honors(){
+  fitFile()
+  const rows=squad.book()
+  show('<div class="file"><main><header><button id="returnBook">‹　返回</button><b>功 勋 簿</b><small>已获　'+rows.filter(r=>r.level).length+' / 20</small></header><div id="medals"></div></main></div>')
+  $('returnBook').onclick=home
+  $('medals').innerHTML=rows.map((r,i)=>{
+   const color=!r.level?'#777568':r.badge==='铜'?'#c97b45':r.badge==='银'?'#cbd2cf':'#f0be53'
+   const mark=r.hidden?'?':['»','◎','✹','✚','✦','✧','⚑','✥','★','♥','▴','◆','★','⚑','»','✚','♥','◆','✥','✦'][i]
+   return '<div class="merit"><div class="medal" style="--metal:'+color+'"><span>'+mark+'</span></div><div><strong>'+r.title+'</strong><small>'+r.badge+'</small><div>'+r.desc+'</div><div class="meter"><i style="width:'+r.ratio*100+'%"></i></div>'+r.progress+'<b>'+r.reward+'</b></div></div>'
+  }).join('')
+ }
  function home(){
   active=false
-  show('<div class="home"><div><div class="eyebrow">★　生存挑战　/　20 波</div><h1>游击兄弟</h1><button class="deploy" id="prepare">准备出战　▶</button></div><img src="'+window.rolePortrait('soldier')+'"></div>')
-  $('prepare').onclick=prepare
+  show('<div class="home"><div><div class="eyebrow">★　生存挑战　/　20 波</div><h1>游击兄弟</h1><button class="deploy" id="prepare">准备出战　▶</button><button id="honors">★　功勋簿</button></div><img src="'+window.rolePortrait('soldier')+'"></div>')
+  $('honors').onclick=honors;$('prepare').onclick=prepare
  }
 
  const files={
@@ -1714,7 +1738,7 @@ const campaign=(()=>{
  function finish(win){
   const s=hud.state;s.ended=true
   const earned=squad.finishRun(win&&active&&s.wave===20)
-  show('<div class="box" style="max-width:480px"><div class="eyebrow">★　战斗结算</div><h2>'+(win?'坚守成功':'战斗失败')+'</h2><p>'+earned+'</p><p>第 '+s.wave+' 波　等级 '+s.level+'　红星 '+s.coins+(s.rareKit?'　稀有急救包':s.rareSalve?'　稀有药膏':'')+'</p><div class="bar"><button id="homeAgain">返回主菜单</button><button class="deploy" id="retry">再来一局</button></div></div>')
+  show('<div class="box" style="max-width:480px"><div class="eyebrow">★　战斗结算</div><h2>'+(win?'坚守成功':'战斗失败')+'</h2><p class="report">'+earned+'</p><p>第 '+s.wave+' 波　等级 '+s.level+'　红星 '+s.coins+(s.rareKit?'　稀有急救包':s.rareSalve?'　稀有药膏':'')+'</p><div class="bar"><button id="homeAgain">返回主菜单</button><button class="deploy" id="retry">再来一局</button></div></div>')
   $('homeAgain').onclick=home;$('retry').onclick=start
  }
  function boot(){
@@ -1741,6 +1765,7 @@ const campaign=(()=>{
  }
  return {boot,finish,traits,get active(){return active},get menu(){return menu}}
 })()
+
 
 
 ;function drawTunnelMouth(x,y,active){
@@ -1825,15 +1850,54 @@ const tunnel=(()=>{
  const unlocked=new Set(['soldier','blade'])
  const targets={assault:['常驻移速',50,'%'],sniper:['常驻暴击率',80,'%'],bomber:['全队爆炸击杀',1000,''],commander:['救援战友',20,'']}
  const scores={},wins=new Set()
+ const medals={
+  assault:['疾行如风','常驻移速加成',[50]],sniper:['百步穿杨','常驻暴击率',[80]],
+  bomber:['爆破专家','全队累计爆炸击杀',[100,500,1000]],commander:['同袍之义','累计救援战友',[3,10,20]],
+  kills:['浴血奋战','全队累计击杀',[100,1000,10000]],critKills:['一击制敌','累计暴击击杀',[50,500,3000]],
+  support:['协同作战','战友累计击杀',[100,500,2000]],elite:['拔除火力点','累计击杀精英机枪手',[1,10,50]],
+  boss:['斩将','累计击杀最终首领',[1,5,20]],civil:['护送乡亲','累计救援村民',[1,10,30]],
+  wave:['坚守阵地','单局抵达波次',[5,10,20]],rank:['久经沙场','单局达到等级',[5,10,20]],
+  victory:['凯旋','累计通关',[1,5,20]],roster:['全员出击','不同主角通关',[2,4,6]],
+  streak:['势如破竹','单局全队击杀',[200,800,2000]],crew:['并肩到底','携带存活战友通关的人数',[1,2,3]],
+  last:['险中求胜','主角剩余 1 点生命通关',[1],true],solo:['独守孤城','通关时没有存活战友',[1],true],
+  finalHit:['临危受命','战友击杀最终首领',[1],true],wealth:['粮草充足','通关时持有至少 100 红星',[1],true]
+ }
+ const grade=id=>medals[id][2].filter(n=>(scores[id]||0)>=n).length
+ const tier=(id,k)=>medals[id][2].length===1?(k?'达成':'未获'):['未获','铜','银','金'][k]
+ function book(){
+  return Object.entries(medals).map(([id,[title,desc,limits,secret]])=>{
+   const k=grade(id),hidden=secret&&!k,n=limits[k]||limits.at(-1),reward=Object.hasOwn(targets,id)
+   return {title:hidden?'未公开':title,desc:hidden?'隐藏功勋':desc,level:k,hidden,
+    badge:tier(id,k),progress:hidden?'':Math.min(n,scores[id]||0)+(targets[id]?.[2]||'')+' / '+n+(targets[id]?.[2]||''),
+    ratio:hidden?0:Math.min(1,(scores[id]||0)/n),reward:reward?(limits.length>1?'金章':'达成')+' · '+(unlocked.has(id)?party.roles[id].name+'已解锁':'解锁战士'):''}
+  })
+ }
+ let runKills=0,awards=new Set(),dirty=false
+ function kill(e,st,critical){
+  if(!active)return
+  record('kills');record('streak',++runKills)
+  if(critical)record('critKills')
+  if(!st.main)record('support')
+  if(e.skill==='gunner')record('elite')
+  if(e.skill==='general'){record('boss');if(!st.main)record('finalHit')}
+ }
+ function track(state){
+  if(!active)return
+  record('wave',state.wave);record('rank',state.level)
+ }
+
  try{
   const old=JSON.parse(localStorage.getItem(key)||'[]')
   if(Array.isArray(old))for(const id of old)if(Object.hasOwn(targets,id))unlocked.add(id)
   const data=JSON.parse(localStorage.getItem(progressKey)||'{}')
-  for(const id in targets)if(Number.isFinite(data[id]))scores[id]=data[id]
+  for(const id in medals)if(Number.isFinite(data[id]))scores[id]=Math.max(0,data[id])
   if(Array.isArray(data.wins))for(const id of data.wins)wins.add(id)
  }catch{}
+ scores.roster=wins.size
+ scores.victory=Math.max(scores.victory||0,wins.size)
  let active=false,gained=[],failed=false
  function save(){
+  dirty=false
   try{
    localStorage.setItem(key,JSON.stringify([...unlocked]))
    localStorage.setItem(progressKey,JSON.stringify({...scores,wins:[...wins]}))
@@ -1844,25 +1908,25 @@ const tunnel=(()=>{
   const [name,n,unit]=targets[id]
   return name+' '+(scores[id]||0)+unit+' / '+n+unit
  }
- function begin(formal){active=formal;gained=[]}
+ function begin(formal){active=formal;gained=[];runKills=0;awards.clear()}
  function grant(id){
   if(!Object.hasOwn(targets,id)||unlocked.has(id))return
   unlocked.add(id);gained.push(party.roles[id].name)
-  const tip=document.createElement('div')
-  tip.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#302a1e;color:#ffdb85;border:1px solid #ccaa64;z-index:99999;pointer-events:none;white-space:nowrap'
-  tip.textContent='★ 已解锁 '+gained.join('、')
-  document.getElementById('roleTip')?.remove();tip.id='roleTip';document.body.append(tip)
-  setTimeout(()=>tip.remove(),2400)
+
  }
  function record(id,value){
-  if(!active||unlocked.has(id))return
-  const prev=scores[id]||0,n=targets[id][1]
+  if(!active)return
+  const prev=scores[id]||0,n=medals[id][2].at(-1)
   const next=Math.min(n,value??prev+1)
   if(!(next>prev))return
+  const before=grade(id)
   scores[id]=next
-  if(next>=n)grant(id)
-  save()
+  dirty=true
+  if(next>=n&&Object.hasOwn(targets,id))grant(id)
+  if(grade(id)>before){awards.add(id);save()}
  }
+ window.addEventListener('pagehide',()=>{if(dirty)save()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)save()})
  function checkStats(s){
   if(!active||!s)return
   record('assault',s.speed);record('sniper',s.crit)
@@ -1874,7 +1938,7 @@ const tunnel=(()=>{
   return options[Math.floor(pick*options.length)]
  }
  function clearProgress(){
-  if(location.hash!=='#roles'||!confirm('清空角色解锁、挑战进度和通关星标？'))return
+  if(location.hash!=='#roles'||!confirm('清空功勋、角色解锁、挑战进度和通关星标？'))return
   localStorage.removeItem(key);localStorage.removeItem(progressKey);location.reload()
  }
  function lab(){
@@ -1890,13 +1954,20 @@ const tunnel=(()=>{
  }
  function finishRun(win){
   if(!active)return ''
-  active=false
+  track(hud.state)
   if(win){
-   wins.add(party.leader.role)
+   const count=party.members.filter(m=>!m.main&&!m.dead).length
+   record('victory');record('crew',count)
+   if(!count)record('solo')
+   if(party.leader.life.hp===1)record('last')
+   if(hud.state.coins>=100)record('wealth')
+   wins.add(party.leader.role);record("roster",wins.size)
    for(const m of party.members)if(m.rescued&&!m.dead)grant(m.role)
   }
+  active=false
   save()
-  return (gained.length?'已解锁 '+gained.join('、'):'')+(failed?' 进度保存失败':'')
+  const summary=[...awards].map(id=>medals[id][0]+' · '+tier(id,grade(id))).join('　')
+  return (summary?'<b style="color:#ffd37c">本局功勋</b><br>'+summary+'<br>':'')+(gained.length?'已解锁 '+gained.join('、'):'')+(failed?' 进度保存失败':'')
  }
  function resolveOverflow(state,update,resume){
   if(party.members.length<=party.limit()){state.shopping=false;resume();return}
@@ -2027,8 +2098,9 @@ const tunnel=(()=>{
    g.strokeText(tag,u-33,v-42);g.fillText(tag,u-33,v-42);g.restore()
   }
  }
- return {begin,finishRun,checkStats,blastKill:()=>record('bomber'),savedAlly:()=>record('commander'),wins,challenge,clearProgress,labels,config,lab,choose,unlocked,forced,recruit,follow}
+ return {book,kill,track,civil:()=>record("civil"),flush:()=>{if(dirty)save()},begin,finishRun,checkStats,blastKill:()=>record('bomber'),savedAlly:()=>record('commander'),wins,challenge,clearProgress,labels,config,lab,choose,unlocked,forced,recruit,follow}
 })()
+
 
 ;function grantRescueAid(s){
  if(s.aidCount<s.itemBonus.aid){s.aidCount++;s.wrench++}
@@ -2127,7 +2199,7 @@ const rescue=(()=>{
   if(p?.phase==='waiting')p.phase='lost'
   if(p?.phase!=='carried')return resume()
   p.phase='saved';grantRescueAid(s);if(s.itemBonus.quilt){s.quilts=Math.min(4,(s.quilts||0)+1);hud.updateStats()}s.coins+=s.itemBonus.saveCoin||0;s.shopping=true;joy=null;keys={}
-  if(p.role)squad.savedAlly()
+  if(p.role)squad.savedAlly();else squad.civil()
   if(p.role)return squad.recruit(p.role,s,update,resume)
   const key=p.job==='郎中'?'salve':'wrench'
   const pool=key==='wrench'?hud.availablePlans():[]
@@ -2354,7 +2426,7 @@ window.statLine=([name,value])=>{
 }
 function updateStats(){
  party.recalc(state,t)
- squad.checkStats(party.leader.permanent)
+ squad.track(state);squad.checkStats(party.leader.permanent)
  for(const input of $('attrList').querySelectorAll('input')){
   input.value=state.adjust[input.name]||0
   input.previousElementSibling.textContent=displayStat(input.name)
@@ -2558,7 +2630,7 @@ function drops(dt,x,y){
    m.activeUntil=m.stacks=m.stackClock=m.nearby=0
   }
   updateStats()
-  if(party.guests.length){party.dismiss();updateStats()}Economy.settle(state);state.coins=R.settle(state.shared,state.coins)}if(t>=state.until&&document.body.classList.contains("battle")){tunnel.finish(state);rescue.finish(state,updateStats,()=>rescue.bossReward(state,updateStats,()=>campaign.active&&state.wave>=20?campaign.finish(true):beginRewards()));return} if(t>=state.until){state.wave++;state.until+=waves.duration(state.wave)}
+  if(party.guests.length){party.dismiss();updateStats()}squad.track(state);squad.flush();Economy.settle(state);state.coins=R.settle(state.shared,state.coins)}if(t>=state.until&&document.body.classList.contains("battle")){tunnel.finish(state);rescue.finish(state,updateStats,()=>rescue.bossReward(state,updateStats,()=>campaign.active&&state.wave>=20?campaign.finish(true):beginRewards()));return} if(t>=state.until){state.wave++;state.until+=waves.duration(state.wave)}
  for(let i=state.stars.length-1;i>=0;i--){
    const item=state.stars[i],dx=x-item.x*W,dy=y-item.y*H,d=len(dx,dy)
    if(dt&&d<=R.pickup(state.stats)){
@@ -3196,7 +3268,7 @@ function impact(e,power,sx,sy,st=party.leader,critical=false,knockback=true){
  e.hp-=power
  if(e.hp<=0){
   const s=hud.state
-  party.roleKill(st)
+  squad.kill(e,st,critical);party.roleKill(st)
   if(!st.main&&s.itemBonus.letter&&++s.allyKills%15===0){
    const m=party.leader
    if(!m.dead)m.life.hp=Math.min(m.stats.hp,m.life.hp+s.itemBonus.letter)
