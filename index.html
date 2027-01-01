@@ -1463,6 +1463,7 @@ const campaign=(()=>{
  #recruit .comparison small{display:block;color:#dec69d;font-size:12px}
  `
  css.textContent+='#sortie .file .sel:after{left:0;right:auto}#sortie .file #resetUnlock{display:inline-block;width:auto;height:32px;font-size:16px;padding:2px 10px;background:#453933;color:#ffe8aa;border:1px solid #ad9864}'
+ css.textContent+='#sortie .file article.sealed:before,#sortie .file article.sealed:after{display:none}#sortie .file .slot.locked.sel{border:3px solid #ffda7d;background:#55442b;box-shadow:0 0 0 2px #bc813d}#sortie .file .locked.sel:after{display:none}#sortie .file .locked.sel i{opacity:1}'
  document.head.append(css)
  const briefs={
  soldier:'冲刺期间无敌，结束立刻恢复受伤。八种初始武器任选。',
@@ -1519,6 +1520,26 @@ const campaign=(()=>{
   }
   requestAnimationFrame(paint)
  }
+ const sealedFile=`<article class="sealed" aria-label="档案封存">
+<svg viewBox="0 0 1080 290" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+<defs>
+<linearGradient id="kraft" x2="0" y2="1"><stop stop-color="#b68a52"/><stop offset=".5" stop-color="#dab77d"/><stop offset="1" stop-color="#c59b61"/></linearGradient>
+<linearGradient id="fold" x2="0" y2="1"><stop stop-color="#eed09a"/><stop offset="1" stop-color="#d3aa6c"/></linearGradient>
+<radialGradient id="stud"><stop stop-color="#e9c586"/><stop offset=".25" stop-color="#956531"/><stop offset=".3" stop-color="#593e23"/><stop offset=".36" stop-color="#bf6b43"/><stop offset=".88" stop-color="#9c4029"/><stop offset="1" stop-color="#672e1d"/></radialGradient>
+</defs>
+<path fill="url(#kraft)" d="M0 0H1080V290H0Z"/>
+<path d="M0 290L325 53M1080 290L755 53" stroke="#946b3e" stroke-width="3"/>
+<path d="M0 286L325 49M1080 286L755 49" stroke="#edce94" stroke-width="2"/>
+<path fill="#613817" opacity=".35" d="M0 9H1080L703 128Q691 132 670 132H410Q389 132 377 128Z"/>
+<path fill="url(#fold)" stroke="#977044" stroke-width="2" d="M0 0H1080L703 119Q691 123 670 123H410Q389 123 377 119Z"/>
+<path fill="none" stroke="#865f35" stroke-dasharray="7 5" stroke-width="1.6" d="M14 16L380 109H700L1066 16V276H14Z"/>
+<g fill="#623719" opacity=".58"><circle cx="542" cy="85" r="29"/><circle cx="542" cy="207" r="29"/></g>
+<g fill="url(#stud)"><circle cx="540" cy="80" r="28"/><circle cx="540" cy="202" r="28"/></g>
+<path d="M608 237Q557 226 523 216C494 189 571 91 560 68C541 35 504 69 524 98L560 192C576 223 517 239 518 203L559 80" fill="none" stroke="#762f20" stroke-width="5" stroke-linecap="round"/>
+<g transform="translate(822 195) rotate(-10)" fill="none" stroke="#973b25" opacity=".86">
+<rect width="162" height="64" rx="2" stroke-width="4"/><rect x="5" y="5" width="152" height="54" stroke-width="1.5"/>
+<text x="81" y="45" text-anchor="middle" fill="#973b25" stroke="none" font-size="35" font-weight="900" letter-spacing="8">封 存</text></g>
+</svg></article>`
  function prepare(inspect){
   const shown=typeof inspect==='string'&&!accessible(inspect)?inspect:role
   fitFile()
@@ -1526,11 +1547,11 @@ const campaign=(()=>{
   const [points,skill]=files[shown]
   show(`<div class="file"><main><svg width="1200" height="600" style="position:absolute;inset:0;z-index:-1;opacity:.19"><defs><pattern width="64" height="64" patternUnits="userSpaceOnUse" id="g"><path d="M64 0H0V64" fill="none" stroke="#dec992"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/><path transform="translate(0 0)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(13 10)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(26 20)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(39 30)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(52 40)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(65 50)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(78 60)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(91 70)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(104 80)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(117 90)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(130 100)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(143 110)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(156 120)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(169 130)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(182 140)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(195 150)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(208 160)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(221 170)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(234 180)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(247 190)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(260 200)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/><path transform="translate(273 210)" d="M-380 440 Q200 390 10 120T440 -30 Q600 -100 760 -80T1040 270T1250 410" stroke="#c5ac75" fill="none"/></svg>
   <header><button id="backHome">‹　返回</button><b>选择战士</b><small>01 选人　›　02 武器</small></header>
-  <article><figure><canvas width="336" height="336"></canvas></figure><div class="pin"></div><div class="hole" style="top:29px"></div><div class="hole" style="bottom:29px"></div>
+  ${locked?sealedFile:`<article><figure><canvas width="336" height="336"></canvas></figure><div class="pin"></div><div class="hole" style="top:29px"></div><div class="hole" style="bottom:29px"></div>
   <section><h1>${def.name} <small>甲字第 ${String(ids.indexOf(shown)+1).padStart(3,'0')} 号</small></h1>
   <b class="tag">特点</b><span id="fileHint"></span><div id="track"><div></div></div><ul tabindex="0">${points.map(s=>'<li>'+s+'</li>').join('')}</ul></section>
   <aside><div><b class="tag">战术特长</b>　<small>冷却 ${def.cool} 秒</small></div><h1>${def.skill}</h1><p>${skill}</p>
-  <div class="seal">${locked?'未解锁':'★ 准予出战'}</div></aside></article>
+  <div class="seal">${locked?'未解锁':'★ 准予出战'}</div></aside></article>`}
   <footer><div class="line"><b>★ 战士名册</b><small>${String(ids.filter(accessible).length).padStart(2,'0')} / 30　${locked?squad.challenge(shown)+'　或招募获救者并带至通关':lab?'全角色试用 · 不保存解锁':''}</small><span></span><button id="confirmRole" ${locked?'disabled':''}><i>★</i>确定出战</button></div>
   <nav class="roles"></nav></footer></main></div>`)
   const nav=layer.querySelector('nav')
@@ -1541,17 +1562,18 @@ const campaign=(()=>{
   }
   for(let i=0;i<30;i++){
    const id=ids[i],open=id&&accessible(id),el=document.createElement(id?'button':'div')
-   el.className='slot'+(open?'':' locked')+(id===role?' sel':'')
+   el.className='slot'+(open?'':' locked')+(id===shown?' sel':'')
    el.innerHTML=open?'<img src="'+window.rolePortrait(id)+'">':'<i>•</i>'
    if(id){
     if(squad.wins.has(id))el.insertAdjacentHTML('beforeend','<strong style="position:absolute;right:0;top:0;color:#ffd369;text-shadow:0 1px 3px #000;font-size:19px">★</strong>')
     el.dataset.role=id;el.dataset.locked=String(!open)
-    el.setAttribute('aria-label',party.roles[id].name+(open?'':' 未解锁'))
-    el.setAttribute('aria-pressed',String(id===role))
+    el.setAttribute('aria-label',open?party.roles[id].name:'未解锁档案 '+(i+1))
+    el.setAttribute('aria-pressed',String(id===shown))
     el.onclick=()=>{if(!open)return prepare(id);role=id;weapon=party.roles[id].starter;prepare()}
    }
    nav.append(el)
   }
+  if(!locked){
   const list=layer.querySelector('ul'),track=layer.querySelector('#track'),fileHint=layer.querySelector('#fileHint')
   function sync(){
    const max=list.scrollHeight-list.clientHeight
@@ -1563,8 +1585,8 @@ const campaign=(()=>{
    fileHint.textContent=list.scrollTop>=max-1?'↑ 向上查看':'↓ 更多特点'
   }
   list.onscroll=sync;sync()
-  if(locked)layer.querySelector('figure').innerHTML='<div style="height:100%;display:grid;place-content:center;text-align:center;background:#494539;color:#e4d1a6;font:bold 29px serif;letter-spacing:5px"><b style="font:900 104px Georgia">?</b>未知</div>'
-  else walking(layer.querySelector('canvas'),role)
+  walking(layer.querySelector('canvas'),role)
+  }
   $('backHome').onclick=home
   $('confirmRole').onclick=()=>{if(!locked&&accessible(role))armory()}
  }
@@ -1719,6 +1741,7 @@ const campaign=(()=>{
  }
  return {boot,finish,traits,get active(){return active},get menu(){return menu}}
 })()
+
 
 ;function drawTunnelMouth(x,y,active){
  g.save()
