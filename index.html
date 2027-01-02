@@ -915,11 +915,11 @@ const encounter=(()=>{
 
 ;// Generated from 数值表/波次.csv
 const wavePlans=[
-["初遇",24,[100,0,0,0,0,0,0,0],"rrrr",0,5,2.65,0,1,40,1,0,0,0],
-["钢盔小队",24,[75,25,0,0,0,0,0,0],"rgrg",1,5,2.4,0,1,40,1,0,0,0],
-["侧翼突袭",24,[68,22,10,0,0,0,0,0],"rsgr",2,5,1.84,3,1,45,2,10,50,40],
-["密集尸群",24,[87,10,3,0,0,0,0,0],"ggsg",0,5,1.76,3,1,45,2,10,50,40],
-["步枪掩护",24,[58,22,10,10,0,0,0,0],"rgsg",3,5,1.68,2,1,45,2,10,50,40],
+["初遇",24,[100,0,0,0,0,0,0,0],"rrrr",0,5,2.65,0,1,20,1,0,0,0],
+["钢盔小队",24,[75,25,0,0,0,0,0,0],"rgrg",1,5,2.4,0,1,25,1,0,0,0],
+["侧翼突袭",24,[68,22,10,0,0,0,0,0],"rsgr",2,5,1.84,3,1,30,2,10,50,40],
+["密集尸群",24,[87,10,3,0,0,0,0,0],"ggsg",0,5,1.76,3,1,35,2,10,50,40],
+["步枪掩护",24,[58,22,10,10,0,0,0,0],"rgsg",3,5,1.68,2,1,40,2,10,50,40],
 ["两翼夹击",28,[45,26,14,8,0,0,7,0],"spsr",6,6,1.61,0,1,50,3,11,50,40],
 ["爆破突袭",30,[56,18,8,6,8,0,4,0],"rgsr",4,6,1.53,2,1,50,3,12,50,40],
 ["人海合围",32,[73,10,4,2,2,0,4,5],"ggor",7,6,1.45,2,1,50,3,13,50,40],
@@ -1422,14 +1422,10 @@ function supportArt(e,u,v){
  }
  if(e.skill==='drum'&&t-e.beat<.42){
   const q=(t-e.beat)/.42
-  g.save();g.globalAlpha=(1-q)*.85;g.strokeStyle='#ffce78';g.lineWidth=5
-  g.beginPath();g.arc(u,v,30+185*q,0,T);g.stroke();g.restore()
- }
- if(e.action?.phase==='spread'){
-  g.save();g.translate(u,v);g.rotate(e.action.angle)
-  g.fillStyle='#ff482421';g.beginPath();g.moveTo(0,0);g.arc(0,0,335,-.34,.34);g.fill()
-  g.globalAlpha=.75
-  for(const i of [-1,0,1])line(0,0,Math.cos(i*.34)*335,Math.sin(i*.34)*335,e.action.until-t<.2?'#ffcc76':'#fc683e',4)
+  g.save();g.globalAlpha=(1-q)*.16
+  const glow=g.createRadialGradient(u,v,0,u,v,30+185*q)
+  glow.addColorStop(0,'#ffce78');glow.addColorStop(.68,'#ffce7899');glow.addColorStop(1,'#ffce7800')
+  circle(u,v,30+185*q,glow)
   g.restore()
  }
 }
@@ -4207,7 +4203,7 @@ if(e.skill==="rifle")step=waves.enemyRow(e)[6]*dt
 step*=waves.mult("speed")*cfg.speed/100*(1+.46*Math.sin(2*(e.stride??i)))
 if(e.beatUntil>t)step*=1.28
 step=enemyAction(e,u,v,x,y,d,step,dt)
-if(e.beatUntil>t||e.skill==="scatter"||e.skill==="drum")supportArt(e,u,v)
+if(e.beatUntil>t||e.skill==="drum")supportArt(e,u,v)
 if(e.major){
  if(hud.state.ended){g.restore();requestAnimationFrame(frame);return}
  encounter.signal(e,u,v)
