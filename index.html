@@ -361,9 +361,9 @@ function drawBlast(f){
    g.restore()
  }
  // The unit circle inherits the exact damage radius from the blast transform.
- if(age>=0&&age<1/30){
+ if(age>=1/30-1e-8&&age<2/30-1e-8){
    g.globalAlpha=1
-   g.fillStyle='#fff'
+   g.fillStyle='#e8e8e8'
    g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fill()
  }
  g.restore()
